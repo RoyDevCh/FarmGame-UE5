@@ -6,6 +6,7 @@
 #include "FarmGameMode.h"
 #include "FarmInventoryComponent.h"
 #include "FarmStatsComponent.h"
+#include "FarmDeathAbility.h"
 #include "FarmAttributeSet.h"
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
@@ -59,7 +60,6 @@ AFarmCharacter::AFarmCharacter()
 	Camera->bUsePawnControlRotation = false;
 
 	Inventory = CreateDefaultSubobject<UFarmInventoryComponent>(TEXT("Inventory"));
-	Stats = CreateDefaultSubobject<UFarmStatsComponent>(TEXT("Stats"));
 	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
 	AttributeSet = CreateDefaultSubobject<UFarmAttributeSet>(TEXT("AttributeSet"));
 	if (AbilitySystem)
@@ -77,6 +77,8 @@ void AFarmCharacter::BeginPlay()
 		AbilitySystem->InitAbilityActorInfo(this, this);
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmMeleeAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmGatherAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmDeathAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmCharacter::OnHealthAttributeChanged);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), 100.0f);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), 100.0f);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxStaminaAttribute(), 100.0f);
@@ -118,7 +120,6 @@ void AFarmCharacter::BeginPlay()
 			BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
 		}
 	}
-	if (Stats) Stats->ResetForNewGame();
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: player spawned at %s"), *HomeLocation.ToCompactString());
 
 	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
@@ -176,6 +177,15 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	UpdateToolVisual();
+
+	if (bPendingDeath)
+	{
+		bPendingDeath = false;
+		if (IsDead() && AbilitySystem)
+		{
+			AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+		}
+	}
 
 	if (AbilitySystem && AttributeSet)
 	{
@@ -404,19 +414,29 @@ void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 	const int32 Dealt = Amount;
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: damage %d from %s at distance %.0f -> HP %d"), Dealt,
 		*GetNameSafe(Source), Source ? FVector::Dist2D(Source->GetActorLocation(), GetActorLocation()) : -1.f, GetHealth());
-	if (IsDead())
-	{
-		Respawn();
-	}
 }
 
 void AFarmCharacter::Respawn()
 {
+	HandleDeath();
+}
+
+void AFarmCharacter::HandleDeath()
+{
 	SetActorLocation(HomeLocation);
 	SetHealth(GetMaxHealth());
+	SetStamina(GetMaxStamina());
 	if (AFarmPlayerController* PC = GetController<AFarmPlayerController>())
 	{
 		PC->ShowToast(TEXT("You passed out... back at the farm"));
+	}
+}
+
+void AFarmCharacter::OnHealthAttributeChanged(const FOnAttributeChangeData& Data)
+{
+	if (Data.NewValue <= 0.0f && !bPendingDeath)
+	{
+		bPendingDeath = true;
 	}
 }
 

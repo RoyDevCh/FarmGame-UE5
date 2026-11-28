@@ -941,19 +941,6 @@ void AFarmPlayerController::StorageWithdrawAll()
 	if (StorageWidget.IsValid()) StorageWidget->Refresh();
 }
 
-bool AFarmPlayerController::ConsumeGatherAction()
-{
-	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
-	if (!Farmer || !Farmer->GetStats() || !GetWorld()) return false;
-	const float Now = GetWorld()->GetTimeSeconds();
-	if (!Farmer->GetStats()->TryConsumeAction(TEXT("gather"), Now, 0.35f, 4.f))
-	{
-		ShowToast(Farmer->GetStats()->GetActionCooldownRemaining(TEXT("gather"), Now) > 0.f ? TEXT("Too fast") : TEXT("Too tired to gather"));
-		return false;
-	}
-	return true;
-}
-
 void AFarmPlayerController::CycleEquipment()
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());

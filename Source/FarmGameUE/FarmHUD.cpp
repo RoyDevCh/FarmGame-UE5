@@ -3,7 +3,6 @@
 #include "FarmAttributeSet.h"
 #include "FarmBuilding.h"
 #include "FarmCharacter.h"
-#include "FarmStatsComponent.h"
 #include "FarmMinimap.h"
 #include "FarmWeather.h"
 #include "FarmPlot.h"
@@ -49,7 +48,6 @@ void AFarmHUD::DrawHUD()
 	DrawText(FString::Printf(TEXT("HP %d / %d"), Health, MaxHealth),
 		FLinearColor(0.95f, 0.95f, 0.95f), Margin, H - Margin - 84.f, Small, 1.05f);
 
-	if (const UFarmStatsComponent* Stats = Character->GetStats())
 	{
 		const float Stamina = BoundCharacter.IsValid() ? CachedStamina : Character->GetStamina();
 		const float MaxStamina = BoundCharacter.IsValid() ? CachedMaxStamina : Character->GetMaxStamina();

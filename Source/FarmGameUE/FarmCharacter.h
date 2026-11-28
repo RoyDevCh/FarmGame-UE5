@@ -10,7 +10,6 @@ class USpringArmComponent;
 class UCameraComponent;
 class UStaticMeshComponent;
 class UFarmInventoryComponent;
-class UFarmStatsComponent;
 class UAbilitySystemComponent;
 class UFarmAttributeSet;
 
@@ -27,7 +26,6 @@ public:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	UFarmInventoryComponent* GetInventory() const { return Inventory; }
-	UFarmStatsComponent* GetStats() const { return Stats; }
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UFarmAttributeSet* GetAttributeSet() const { return AttributeSet; }
 	float GetStamina() const;
@@ -57,6 +55,9 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	void SetHealth(int32 InHealth);
 	void Respawn();
+	/** Death entry point used by the GAS death ability. */
+	void HandleDeath();
+	void OnHealthAttributeChanged(const FOnAttributeChangeData& Data);
 	int32 GetHealth() const;
 	int32 GetMaxHealth() const;
 	bool IsDead() const;
@@ -67,11 +68,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UStaticMeshComponent* BodyMesh;
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UStaticMeshComponent* ToolMesh;
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmInventoryComponent* Inventory;
-	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmStatsComponent* Stats;
 	UPROPERTY(VisibleAnywhere, Category = "GAS") UAbilitySystemComponent* AbilitySystem;
 	UPROPERTY(VisibleAnywhere, Category = "GAS") UFarmAttributeSet* AttributeSet;
 	FActiveGameplayEffectHandle MovementDrainHandle;
 	int32 LastToolTier = -1;
+	bool bPendingDeath = false;
 
 	FVector HomeLocation = FVector::ZeroVector;
 	UPROPERTY() class UAnimSequence* IdleAnim = nullptr;

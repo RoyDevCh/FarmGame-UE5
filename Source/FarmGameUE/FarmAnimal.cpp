@@ -2,6 +2,7 @@
 #include "FarmAttributeSet.h"
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
+#include "FarmDeathAbility.h"
 #include "AbilitySystemComponent.h"
 #include "FarmArt.h"
 #include "FarmAudio.h"
@@ -55,6 +56,8 @@ void AFarmAnimal::BeginPlay()
 		AbilitySystem->InitAbilityActorInfo(this, this);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), static_cast<float>(PendingMaxHealth));
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(PendingMaxHealth));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmDeathAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmAnimal::OnHealthAttributeChanged);
 	}
 }
 
@@ -185,6 +188,14 @@ void AFarmAnimal::ApplyVisual()
 void AFarmAnimal::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bPendingDeath)
+	{
+		bPendingDeath = false;
+		if (GetHealth() <= 0 && AbilitySystem)
+		{
+			AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+		}
+	}
 	if (GetHealth() <= 0) return;
 
 	APawn* PlayerPawn = nullptr;
@@ -319,6 +330,7 @@ void AFarmAnimal::AdvanceAnimation()
 void AFarmAnimal::ApplyDamage(int32 Amount, AFarmCharacter* Attacker)
 {
 	if (GetHealth() <= 0) return;
+	LastAttacker = Attacker;
 	if (AbilitySystem && AttributeSet)
 	{
 		FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
@@ -338,15 +350,28 @@ void AFarmAnimal::ApplyDamage(int32 Amount, AFarmCharacter* Attacker)
 	FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal hit for %d (hp %d)"), Amount, HealthAfter);
 	if (HealthAfter > 0) return;
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died"));
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died (waiting for death ability)"));
+}
 
-	if (Attacker && Attacker->GetInventory())
+void AFarmAnimal::OnHealthAttributeChanged(const FOnAttributeChangeData& Data)
+{
+	if (Data.NewValue <= 0.0f && !bPendingDeath)
 	{
-		Attacker->GetInventory()->AddItem(IsHostile() ? FName(TEXT("meat")) : FName(TEXT("meat")), IsHostile() ? 2 : 1);
+		bPendingDeath = true;
 	}
-	if (AFarmPlayerController* PC = Attacker ? Attacker->GetController<AFarmPlayerController>() : nullptr)
+}
+
+void AFarmAnimal::HandleDeath()
+{
+	const int32 Meat = IsHostile() ? 2 : 1;
+	if (LastAttacker && LastAttacker->GetInventory())
 	{
-		PC->ShowToast(FString::Printf(TEXT("+%d meat"), IsHostile() ? 2 : 1));
+		LastAttacker->GetInventory()->AddItem(TEXT("meat"), Meat);
 	}
+	if (AFarmPlayerController* PC = LastAttacker ? LastAttacker->GetController<AFarmPlayerController>() : nullptr)
+	{
+		PC->ShowToast(FString::Printf(TEXT("+%d meat"), Meat));
+	}
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal death handled"));
 	Destroy();
 }

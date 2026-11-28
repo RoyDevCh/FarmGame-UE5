@@ -717,6 +717,10 @@ void AFarmGameMode::SaveGame(AFarmCharacter* Character)
 	Save->PlayerStamina = Character->GetStamina();
 	Save->PlayerHunger = Character->GetHunger();
 	Save->PlayerToolTier = Character->GetToolTier();
+	if (UFarmInventoryComponent* Inventory = Character->GetInventory())
+	{
+		Save->PlayerEquippedTool = Inventory->EquippedTool;
+	}
 	Save->Quests = Quests;
 	Save->ActiveQuestIndex = ActiveQuestIndex;
 	}
@@ -772,6 +776,10 @@ bool AFarmGameMode::LoadGame(AFarmCharacter* Character)
 		Character->SetHealth(Save->PlayerHealth);
 	Character->SetStamina(Save->PlayerStamina);
 	Character->SetHunger(Save->PlayerHunger);
+	if (UFarmInventoryComponent* Inventory = Character->GetInventory())
+	{
+		Inventory->SetEquippedTool(Save->PlayerEquippedTool);
+	}
 	Character->SetToolTierBase(Save->PlayerToolTier);
 	if (Save->Quests.Num() > 0)
 	{

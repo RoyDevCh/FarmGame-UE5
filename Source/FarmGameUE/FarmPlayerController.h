@@ -50,7 +50,6 @@ public:
 	void EatFood();
 	void CycleEquipment();
 	/** Action gate used by gathering: stamina + short cooldown. */
-	bool ConsumeGatherAction();
 	/** Activates the GAS gathering ability against the nearest node. */
 	void TryGatherNode(class AFarmResourceNode* Node);
 	void SharpenTool();

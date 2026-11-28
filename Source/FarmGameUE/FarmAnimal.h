@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayEffectTypes.h"
 #include "FarmAnimal.generated.h"
 
 class UStaticMeshComponent;
@@ -37,6 +38,9 @@ public:
 	FString GetPrompt(const AFarmPlayerController* PC) const;
 	void AdvanceDay();
 	void ApplyDamage(int32 Amount, AFarmCharacter* Attacker);
+	/** Death entry point used by the GAS death ability. */
+	void HandleDeath();
+	void OnHealthAttributeChanged(const FOnAttributeChangeData& Data);
 
 	EAnimalType GetType() const { return Type; }
 	int32 GetHealth() const;
@@ -59,6 +63,8 @@ protected:
 	UPROPERTY() UAbilitySystemComponent* AbilitySystem = nullptr;
 	UPROPERTY() UFarmAttributeSet* AttributeSet = nullptr;
 	int32 PendingMaxHealth = 30;
+	AFarmCharacter* LastAttacker = nullptr;
+	bool bPendingDeath = false;
 	bool bFed = false;
 	bool bProductReady = false;
 	float AttackCooldown = 0.f;
