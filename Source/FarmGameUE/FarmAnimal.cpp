@@ -350,7 +350,12 @@ void AFarmAnimal::ApplyDamage(int32 Amount, AFarmCharacter* Attacker)
 	FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal hit for %d (hp %d)"), Amount, HealthAfter);
 	if (HealthAfter > 0) return;
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died (waiting for death ability)"));
+	bPendingDeath = true;
+	if (AbilitySystem)
+	{
+		AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+	}
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died (death ability requested)"));
 }
 
 void AFarmAnimal::OnHealthAttributeChanged(const FOnAttributeChangeData& Data)

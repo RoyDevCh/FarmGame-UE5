@@ -183,7 +183,8 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 		bPendingDeath = false;
 		if (IsDead() && AbilitySystem)
 		{
-			AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+			const bool bActivated = AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+			UE_LOG(LogTemp, Log, TEXT("FarmGame: death ability activation %d"), bActivated ? 1 : 0);
 		}
 	}
 
@@ -414,6 +415,12 @@ void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 	const int32 Dealt = Amount;
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: damage %d from %s at distance %.0f -> HP %d"), Dealt,
 		*GetNameSafe(Source), Source ? FVector::Dist2D(Source->GetActorLocation(), GetActorLocation()) : -1.f, GetHealth());
+	if (IsDead() && AbilitySystem)
+	{
+		bPendingDeath = true;
+		const bool bActivated = AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: direct death activation %d"), bActivated ? 1 : 0);
+	}
 }
 
 void AFarmCharacter::Respawn()
@@ -423,6 +430,7 @@ void AFarmCharacter::Respawn()
 
 void AFarmCharacter::HandleDeath()
 {
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: player death handled (respawn)"));
 	SetActorLocation(HomeLocation);
 	SetHealth(GetMaxHealth());
 	SetStamina(GetMaxStamina());

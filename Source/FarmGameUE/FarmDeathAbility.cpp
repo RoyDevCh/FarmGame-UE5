@@ -16,6 +16,7 @@ void UFarmDeathAbility::ActivateAbility(
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: death ability activated"));
 	AActor* Avatar = ActorInfo ? ActorInfo->AvatarActor.Get() : nullptr;
 	if (AFarmCharacter* Farmer = Cast<AFarmCharacter>(Avatar))
 	{
