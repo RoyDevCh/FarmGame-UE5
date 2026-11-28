@@ -17,6 +17,7 @@
 #include "FarmPet.h"
 #include "FarmRideable.h"
 #include "FarmMeleeAbility.h"
+#include "AbilitySystemComponent.h"
 #include "FarmLadder.h"
 #include "EngineUtils.h"
 #include "FarmSettingsWidget.h"

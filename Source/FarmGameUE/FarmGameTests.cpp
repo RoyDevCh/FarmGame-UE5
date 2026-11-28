@@ -3,6 +3,8 @@
 #include "FarmTypes.h"
 #include "FarmInventoryComponent.h"
 #include "FarmItems.h"
+#include "FarmAttributeSet.h"
+#include "FarmStatsComponent.h"
 #include "FarmRecipes.h"
 #include "FarmCropCatalog.h"
 #include "FarmQuests.h"
