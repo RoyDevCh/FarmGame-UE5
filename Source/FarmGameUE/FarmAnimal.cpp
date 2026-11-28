@@ -3,6 +3,7 @@
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
 #include "FarmDeathAbility.h"
+#include "FarmCueFX.h"
 #include "AbilitySystemComponent.h"
 #include "FarmArt.h"
 #include "FarmAudio.h"
@@ -75,9 +76,15 @@ void AFarmAnimal::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGamepla
 {
 	if (EventType != EGameplayCueEvent::Executed && EventType != EGameplayCueEvent::OnActive) return;
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: cue %s on %s"), *CueTag.ToString(), *GetNameSafe(this));
-	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()) || CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
+	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false);
+	}
+	else if (CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.8f, true);
 	}
 }
 

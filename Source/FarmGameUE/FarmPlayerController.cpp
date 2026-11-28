@@ -1107,6 +1107,11 @@ void AFarmPlayerController::DebugAttack()
 	Attack();
 }
 
+void AFarmPlayerController::FarmKillAnimal()
+{
+	DebugKillAnimal();
+}
+
 void AFarmPlayerController::DebugKillAnimal()
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());

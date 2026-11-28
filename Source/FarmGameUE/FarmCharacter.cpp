@@ -11,6 +11,7 @@
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
 #include "FarmAudio.h"
+#include "FarmCueFX.h"
 #include "FarmMeleeAbility.h"
 #include "FarmGatherAbility.h"
 #include "AbilitySystemComponent.h"
@@ -445,10 +446,12 @@ void AFarmCharacter::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGame
 	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false);
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Gather.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/hit_wood.hit_wood"), 0.6f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.3f, false);
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Heal.GetTag()))
 	{
@@ -457,6 +460,7 @@ void AFarmCharacter::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGame
 	else if (CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.9f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 1.0f, true);
 	}
 }
 
