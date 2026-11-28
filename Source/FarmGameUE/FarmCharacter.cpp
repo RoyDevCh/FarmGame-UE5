@@ -14,6 +14,7 @@
 #include "FarmGatherAbility.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
+#include "GameplayEffectTypes.h"
 #include "FarmPlayerController.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -358,6 +359,9 @@ void AFarmCharacter::ApplyPoison(float Duration)
 		Spec.Data->SetDuration(Duration, true);
 		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 	}
+	AbilitySystem->AddLooseGameplayTag(TAG_Status_Poisoned.GetTag());
+	GetWorldTimerManager().ClearTimer(PoisonTagTimer);
+	GetWorldTimerManager().SetTimer(PoisonTagTimer, this, &AFarmCharacter::ClearPoisonTag, FMath::Max(0.1f, Duration), false);
 }
 
 void AFarmCharacter::ApplySpeedBuff(float Duration)
@@ -371,6 +375,33 @@ void AFarmCharacter::ApplySpeedBuff(float Duration)
 		Spec.Data->SetDuration(Duration, true);
 		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 	}
+	AbilitySystem->AddLooseGameplayTag(TAG_Status_Hasted.GetTag());
+	GetWorldTimerManager().ClearTimer(SpeedTagTimer);
+	GetWorldTimerManager().SetTimer(SpeedTagTimer, this, &AFarmCharacter::ClearSpeedTag, FMath::Max(0.1f, Duration), false);
+}
+
+void AFarmCharacter::ClearPoisonTag()
+{
+	if (AbilitySystem) AbilitySystem->RemoveLooseGameplayTag(TAG_Status_Poisoned.GetTag());
+}
+
+void AFarmCharacter::ClearSpeedTag()
+{
+	if (AbilitySystem) AbilitySystem->RemoveLooseGameplayTag(TAG_Status_Hasted.GetTag());
+}
+
+float AFarmCharacter::GetStatusTimeRemaining(TSubclassOf<UGameplayEffect> EffectClass) const
+{
+	if (!AbilitySystem || !EffectClass) return 0.0f;
+	if (EffectClass == UFarmPoisonEffect::StaticClass())
+	{
+		return GetWorldTimerManager().GetTimerRemaining(PoisonTagTimer);
+	}
+	if (EffectClass == UFarmSpeedEffect::StaticClass())
+	{
+		return GetWorldTimerManager().GetTimerRemaining(SpeedTagTimer);
+	}
+	return 0.0f;
 }
 
 void AFarmCharacter::RestoreHunger(int32 Amount)
@@ -418,6 +449,7 @@ void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 	if (IsDead() && AbilitySystem)
 	{
 		bPendingDeath = true;
+		AbilitySystem->AddLooseGameplayTag(TAG_Status_Dead.GetTag());
 		const bool bActivated = AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
 		UE_LOG(LogTemp, Log, TEXT("FarmGame: direct death activation %d"), bActivated ? 1 : 0);
 	}
@@ -431,6 +463,7 @@ void AFarmCharacter::Respawn()
 void AFarmCharacter::HandleDeath()
 {
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: player death handled (respawn)"));
+	if (AbilitySystem) AbilitySystem->RemoveLooseGameplayTag(TAG_Status_Dead.GetTag());
 	SetActorLocation(HomeLocation);
 	SetHealth(GetMaxHealth());
 	SetStamina(GetMaxStamina());

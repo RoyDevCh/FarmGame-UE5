@@ -1,11 +1,15 @@
 #include "FarmDeathAbility.h"
 #include "FarmAnimal.h"
 #include "FarmCharacter.h"
+#include "FarmGameplayTags.h"
 
 UFarmDeathAbility::UFarmDeathAbility()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
+	FGameplayTagContainer AssetTags = GetAssetTags();
+	AssetTags.AddTag(TAG_Ability_Death.GetTag());
+	SetAssetTags(AssetTags);
 }
 
 void UFarmDeathAbility::ActivateAbility(

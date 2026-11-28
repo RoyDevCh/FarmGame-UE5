@@ -7,6 +7,7 @@
 #include "FarmPlayerController.h"
 #include "FarmAudio.h"
 #include "FarmGameplayEffects.h"
+#include "FarmGameplayTags.h"
 
 UFarmMeleeAbility::UFarmMeleeAbility()
 {
@@ -14,6 +15,10 @@ UFarmMeleeAbility::UFarmMeleeAbility()
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
 	CostGameplayEffectClass = UFarmMeleeCostEffect::StaticClass();
 	CooldownGameplayEffectClass = UFarmMeleeCooldownEffect::StaticClass();
+	FGameplayTagContainer AssetTags = GetAssetTags();
+	AssetTags.AddTag(TAG_Ability_Melee.GetTag());
+	SetAssetTags(AssetTags);
+	ActivationBlockedTags.AddTag(TAG_Status_Dead.GetTag());
 }
 
 void UFarmMeleeAbility::ActivateAbility(

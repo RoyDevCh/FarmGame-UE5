@@ -1,6 +1,7 @@
 #include "FarmHUD.h"
 #include "AbilitySystemComponent.h"
 #include "FarmAttributeSet.h"
+#include "FarmGameplayEffects.h"
 #include "FarmBuilding.h"
 #include "FarmCharacter.h"
 #include "FarmMinimap.h"
@@ -64,6 +65,16 @@ void AFarmHUD::DrawHUD()
 		DrawRect(FLinearColor(1.f, 0.65f, 0.25f), Margin + 250.f, H - Margin - 40.f, 160.f * HungerPercent, 12.f);
 		DrawText(FString::Printf(TEXT("Stamina %d   Hunger %d   Tier %d   Lv %d  (XP %d)"), FMath::RoundToInt(Stamina), FMath::RoundToInt(Hunger), Tier, Level, XP),
 			FLinearColor(0.85f, 0.9f, 1.f), Margin, H - Margin - 104.f, Small, 0.95f);
+
+		const float PoisonLeft = Character->GetStatusTimeRemaining(UFarmPoisonEffect::StaticClass());
+		const float HasteLeft = Character->GetStatusTimeRemaining(UFarmSpeedEffect::StaticClass());
+		if (PoisonLeft > 0.0f || HasteLeft > 0.0f)
+		{
+			FString StatusLine;
+			if (PoisonLeft > 0.0f) StatusLine += FString::Printf(TEXT("Poison %.0fs  "), PoisonLeft);
+			if (HasteLeft > 0.0f) StatusLine += FString::Printf(TEXT("Haste %.0fs"), HasteLeft);
+			DrawText(StatusLine, FLinearColor(0.95f, 0.75f, 0.45f), Margin, H - Margin - 122.f, Small, 0.95f);
+		}
 	}
 
 	float Y = Margin + 48.f;

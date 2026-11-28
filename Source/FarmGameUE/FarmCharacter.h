@@ -47,6 +47,10 @@ public:
 	void ApplyPoison(float Duration);
 	/** Walk-speed buff (speed potion). */
 	void ApplySpeedBuff(float Duration);
+	/** Remaining seconds of an active effect class (0 when inactive). */
+	float GetStatusTimeRemaining(TSubclassOf<class UGameplayEffect> EffectClass) const;
+	void ClearPoisonTag();
+	void ClearSpeedTag();
 
 	void ApplyDamage(int32 Amount, AActor* Source);
 	void Heal(int32 Amount);
@@ -73,6 +77,8 @@ protected:
 	FActiveGameplayEffectHandle MovementDrainHandle;
 	int32 LastToolTier = -1;
 	bool bPendingDeath = false;
+	FTimerHandle PoisonTagTimer;
+	FTimerHandle SpeedTagTimer;
 
 	FVector HomeLocation = FVector::ZeroVector;
 	UPROPERTY() class UAnimSequence* IdleAnim = nullptr;

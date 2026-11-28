@@ -4,6 +4,7 @@
 #include "FarmCharacter.h"
 #include "FarmGameMode.h"
 #include "FarmGameplayEffects.h"
+#include "FarmGameplayTags.h"
 #include "FarmResourceNode.h"
 
 UFarmGatherAbility::UFarmGatherAbility()
@@ -12,6 +13,10 @@ UFarmGatherAbility::UFarmGatherAbility()
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
 	CostGameplayEffectClass = UFarmGatherCostEffect::StaticClass();
 	CooldownGameplayEffectClass = UFarmGatherCooldownEffect::StaticClass();
+	FGameplayTagContainer AssetTags = GetAssetTags();
+	AssetTags.AddTag(TAG_Ability_Gather.GetTag());
+	SetAssetTags(AssetTags);
+	ActivationBlockedTags.AddTag(TAG_Status_Dead.GetTag());
 }
 
 void UFarmGatherAbility::ActivateAbility(
