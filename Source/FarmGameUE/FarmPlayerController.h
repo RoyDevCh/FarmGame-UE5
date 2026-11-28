@@ -94,6 +94,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugHeal(int32 Amount);
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugAttack();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugGather();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugKillAnimal();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;

@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectTypes.h"
+#include "GameplayCueInterface.h"
 #include "FarmAnimal.generated.h"
 
 class UStaticMeshComponent;
@@ -22,7 +23,7 @@ enum class EAnimalType : uint8
 
 /** Livestock that produces goods when fed, plus hostile boars. */
 UCLASS()
-class FARMGAMEUE_API AFarmAnimal : public AActor, public IAbilitySystemInterface
+class FARMGAMEUE_API AFarmAnimal : public AActor, public IAbilitySystemInterface, public IGameplayCueInterface
 {
 	GENERATED_BODY()
 
@@ -30,6 +31,8 @@ public:
 	AFarmAnimal();
 	virtual void BeginPlay() override;
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	virtual void HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters) override;
+	virtual bool ShouldAcceptGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters) override;
 
 	void Configure(EAnimalType InType, const FVector& InHome);
 	virtual void Tick(float DeltaSeconds) override;
@@ -39,7 +42,7 @@ public:
 	void AdvanceDay();
 	void ApplyDamage(int32 Amount, AFarmCharacter* Attacker);
 	/** Death entry point used by the GAS death ability. */
-	void HandleDeath();
+	void HandleDeath(AFarmCharacter* Killer = nullptr);
 	void OnHealthAttributeChanged(const FOnAttributeChangeData& Data);
 
 	EAnimalType GetType() const { return Type; }
@@ -65,6 +68,7 @@ protected:
 	int32 PendingMaxHealth = 30;
 	AFarmCharacter* LastAttacker = nullptr;
 	bool bPendingDeath = false;
+	bool bDeathHandled = false;
 	bool bFed = false;
 	bool bProductReady = false;
 	float AttackCooldown = 0.f;

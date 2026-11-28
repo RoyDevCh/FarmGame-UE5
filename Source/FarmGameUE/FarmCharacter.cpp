@@ -10,6 +10,7 @@
 #include "FarmAttributeSet.h"
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
+#include "FarmAudio.h"
 #include "FarmMeleeAbility.h"
 #include "FarmGatherAbility.h"
 #include "AbilitySystemComponent.h"
@@ -430,6 +431,33 @@ void AFarmCharacter::PlayAttackAnim()
 UAbilitySystemComponent* AFarmCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystem;
+}
+
+bool AFarmCharacter::ShouldAcceptGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters)
+{
+	return EventType == EGameplayCueEvent::Executed || EventType == EGameplayCueEvent::OnActive;
+}
+
+void AFarmCharacter::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters)
+{
+	if (EventType != EGameplayCueEvent::Executed && EventType != EGameplayCueEvent::OnActive) return;
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: cue %s on %s"), *CueTag.ToString(), *GetNameSafe(this));
+	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
+	}
+	else if (CueTag.MatchesTag(TAG_Cue_Gather.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/hit_wood.hit_wood"), 0.6f);
+	}
+	else if (CueTag.MatchesTag(TAG_Cue_Heal.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"), 0.5f);
+	}
+	else if (CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.9f);
+	}
 }
 
 void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)

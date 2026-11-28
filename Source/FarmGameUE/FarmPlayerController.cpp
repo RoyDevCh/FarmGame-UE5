@@ -1107,6 +1107,28 @@ void AFarmPlayerController::DebugAttack()
 	Attack();
 }
 
+void AFarmPlayerController::DebugKillAnimal()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
+	if (!Farmer || !GM) return;
+	AFarmAnimal* Best = nullptr;
+	float BestDist = TNumericLimits<float>::Max();
+	for (AFarmAnimal* Animal : GM->Animals)
+	{
+		if (!Animal || Animal->GetHealth() <= 0) continue;
+		const float Dist = FVector::Dist2D(Animal->GetActorLocation(), Farmer->GetActorLocation());
+		if (Dist >= BestDist) continue;
+		Best = Animal;
+		BestDist = Dist;
+	}
+	if (Best)
+	{
+		Farmer->SetActorLocation(Best->GetActorLocation() + FVector(140.f, 0.f, 0.f));
+		Best->ApplyDamage(999, Farmer);
+	}
+}
+
 void AFarmPlayerController::DebugGather()
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());

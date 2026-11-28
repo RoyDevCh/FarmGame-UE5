@@ -14,3 +14,8 @@ UE_DEFINE_GAMEPLAY_TAG(TAG_Ability_Death, "Ability.Death");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Status_Dead, "Status.Dead");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Status_Poisoned, "Status.Poisoned");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Status_Hasted, "Status.Hasted");
+UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Hit, "GameplayCue.Farm.Hit");
+UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Heal, "GameplayCue.Farm.Heal");
+UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Gather, "GameplayCue.Farm.Gather");
+UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Death, "GameplayCue.Farm.Death");
+UE_DEFINE_GAMEPLAY_TAG(TAG_Event_Death, "Event.Death");

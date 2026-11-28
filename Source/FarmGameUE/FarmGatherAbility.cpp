@@ -53,6 +53,10 @@ void UFarmGatherAbility::ActivateAbility(
 
 	if (Best)
 	{
+		FGameplayCueParameters CueParams;
+		CueParams.Location = Best->GetActorLocation();
+		CueParams.Instigator = Farmer;
+		ActorInfo->AbilitySystemComponent->ExecuteGameplayCue(TAG_Cue_Gather.GetTag(), CueParams);
 		const int32 Amount = Best->Harvest(Farmer);
 		UE_LOG(LogTemp, Log, TEXT("FarmGame: gather ability tier %d stamina %.0f amount %d"), Farmer->GetToolTier(), Farmer->GetStamina(), Amount);
 	}

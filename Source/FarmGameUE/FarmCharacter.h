@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectTypes.h"
+#include "GameplayCueInterface.h"
 #include "FarmCharacter.generated.h"
 
 class USpringArmComponent;
@@ -15,7 +16,7 @@ class UFarmAttributeSet;
 
 /** Top-down farmer pawn. */
 UCLASS()
-class FARMGAMEUE_API AFarmCharacter : public ACharacter, public IAbilitySystemInterface
+class FARMGAMEUE_API AFarmCharacter : public ACharacter, public IAbilitySystemInterface, public IGameplayCueInterface
 {
 	GENERATED_BODY()
 
@@ -27,6 +28,8 @@ public:
 
 	UFarmInventoryComponent* GetInventory() const { return Inventory; }
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	virtual void HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters) override;
+	virtual bool ShouldAcceptGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters) override;
 	UFarmAttributeSet* GetAttributeSet() const { return AttributeSet; }
 	float GetStamina() const;
 	float GetMaxStamina() const;

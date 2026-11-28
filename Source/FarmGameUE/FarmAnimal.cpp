@@ -66,6 +66,21 @@ UAbilitySystemComponent* AFarmAnimal::GetAbilitySystemComponent() const
 	return AbilitySystem;
 }
 
+bool AFarmAnimal::ShouldAcceptGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters)
+{
+	return EventType == EGameplayCueEvent::Executed || EventType == EGameplayCueEvent::OnActive;
+}
+
+void AFarmAnimal::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGameplayCueEvent::Type EventType, const FGameplayCueParameters& Parameters)
+{
+	if (EventType != EGameplayCueEvent::Executed && EventType != EGameplayCueEvent::OnActive) return;
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: cue %s on %s"), *CueTag.ToString(), *GetNameSafe(this));
+	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()) || CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
+	{
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
+	}
+}
+
 int32 AFarmAnimal::GetHealth() const
 {
 	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetHealth()) : 0;
@@ -347,15 +362,22 @@ void AFarmAnimal::ApplyDamage(int32 Amount, AFarmCharacter* Attacker)
 	{
 		SkelBody->PlayAnimation(AttackAnim, false);
 	}
-	FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal hit for %d (hp %d)"), Amount, HealthAfter);
 	if (HealthAfter > 0) return;
 	bPendingDeath = true;
 	if (AbilitySystem)
 	{
-		AbilitySystem->TryActivateAbilityByClass(UFarmDeathAbility::StaticClass());
+		FGameplayEventData Payload;
+		Payload.EventTag = TAG_Event_Death.GetTag();
+		Payload.Instigator = Attacker;
+		Payload.Target = this;
+		AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
 	}
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died (death ability requested)"));
+	else
+	{
+		HandleDeath(Attacker);
+	}
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died (death event sent)"));
 }
 
 void AFarmAnimal::OnHealthAttributeChanged(const FOnAttributeChangeData& Data)
@@ -366,8 +388,11 @@ void AFarmAnimal::OnHealthAttributeChanged(const FOnAttributeChangeData& Data)
 	}
 }
 
-void AFarmAnimal::HandleDeath()
+void AFarmAnimal::HandleDeath(AFarmCharacter* Killer)
 {
+	if (bDeathHandled) return;
+	bDeathHandled = true;
+	if (Killer) LastAttacker = Killer;
 	const int32 Meat = IsHostile() ? 2 : 1;
 	if (LastAttacker && LastAttacker->GetInventory())
 	{

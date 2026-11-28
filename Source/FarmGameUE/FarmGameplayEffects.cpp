@@ -28,12 +28,18 @@ namespace
 UFarmDamageEffect::UFarmDamageEffect()
 {
 	DurationPolicy = EGameplayEffectDurationType::Instant;
+	FGameplayEffectCue Cue;
+	Cue.GameplayCueTags.AddTag(TAG_Cue_Hit.GetTag());
+	GameplayCues.Add(Cue);
 	AddSetByCallerModifier(this, UFarmAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, TAG_Data_Damage.GetTag());
 }
 
 UFarmHealEffect::UFarmHealEffect()
 {
 	DurationPolicy = EGameplayEffectDurationType::Instant;
+	FGameplayEffectCue Cue;
+	Cue.GameplayCueTags.AddTag(TAG_Cue_Heal.GetTag());
+	GameplayCues.Add(Cue);
 	AddSetByCallerModifier(this, UFarmAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, TAG_Data_Heal.GetTag());
 }
 
