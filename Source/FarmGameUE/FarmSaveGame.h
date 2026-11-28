@@ -21,6 +21,9 @@ public:
 	UPROPERTY() float DayTimer = 0.f;
 	UPROPERTY() bool bRaining = false;
 	UPROPERTY() int32 PlayerHealth = 100;
+	UPROPERTY() float PlayerStamina = 100.f;
+	UPROPERTY() float PlayerHunger = 100.f;
+	UPROPERTY() int32 PlayerToolTier = 0;
 	UPROPERTY() TArray<FQuestState> Quests;
 	UPROPERTY() int32 ActiveQuestIndex = 0;
 };

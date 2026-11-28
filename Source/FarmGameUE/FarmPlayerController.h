@@ -53,6 +53,7 @@ public:
 	bool ConsumeGatherAction();
 	/** Activates the GAS gathering ability against the nearest node. */
 	void TryGatherNode(class AFarmResourceNode* Node);
+	void SharpenTool();
 	bool IsInventoryOpen() const { return bInventoryOpen; }
 	bool IsSlateInventoryActive() const { return InventoryWidget.IsValid(); }
 

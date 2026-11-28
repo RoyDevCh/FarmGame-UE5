@@ -1,4 +1,6 @@
 #include "FarmHUD.h"
+#include "AbilitySystemComponent.h"
+#include "FarmAttributeSet.h"
 #include "FarmBuilding.h"
 #include "FarmCharacter.h"
 #include "FarmStatsComponent.h"
@@ -23,6 +25,7 @@ void AFarmHUD::DrawHUD()
 	AFarmCharacter* Character = PC ? Cast<AFarmCharacter>(PC->GetPawn()) : nullptr;
 	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
 	if (!PC || !Character || !GM) return;
+	if (BoundCharacter.Get() != Character) BindToCharacter(Character);
 
 	UFont* Small = GEngine->GetSmallFont();
 	UFont* Medium = GEngine->GetMediumFont();
@@ -38,21 +41,30 @@ void AFarmHUD::DrawHUD()
 	GetTextSize(Status, StatusW, StatusH, Small, 1.2f);
 	DrawText(Status, FLinearColor(0.85f, 0.92f, 1.f), W - Margin - StatusW, Margin + 4.f, Small, 1.2f);
 
-	const float HealthPercent = Character->GetMaxHealth() > 0 ? static_cast<float>(Character->GetHealth()) / Character->GetMaxHealth() : 0.f;
+	const int32 Health = BoundCharacter.IsValid() ? CachedHealth : Character->GetHealth();
+	const int32 MaxHealth = BoundCharacter.IsValid() ? CachedMaxHealth : Character->GetMaxHealth();
+	const float HealthPercent = MaxHealth > 0 ? static_cast<float>(Health) / MaxHealth : 0.f;
 	DrawRect(FLinearColor(0.25f, 0.05f, 0.05f), Margin, H - Margin - 58.f, 240.f, 16.f);
 	DrawRect(FLinearColor(0.25f, 0.85f, 0.35f), Margin, H - Margin - 58.f, 240.f * HealthPercent, 16.f);
-	DrawText(FString::Printf(TEXT("HP %d / %d"), Character->GetHealth(), Character->GetMaxHealth()),
+	DrawText(FString::Printf(TEXT("HP %d / %d"), Health, MaxHealth),
 		FLinearColor(0.95f, 0.95f, 0.95f), Margin, H - Margin - 84.f, Small, 1.05f);
 
 	if (const UFarmStatsComponent* Stats = Character->GetStats())
 	{
-		const float StaminaPercent = Character->GetMaxStamina() > 0 ? Character->GetStamina() / Character->GetMaxStamina() : 0.f;
-		const float HungerPercent = Character->GetMaxHunger() > 0 ? Character->GetHunger() / Character->GetMaxHunger() : 0.f;
+		const float Stamina = BoundCharacter.IsValid() ? CachedStamina : Character->GetStamina();
+		const float MaxStamina = BoundCharacter.IsValid() ? CachedMaxStamina : Character->GetMaxStamina();
+		const float Hunger = BoundCharacter.IsValid() ? CachedHunger : Character->GetHunger();
+		const float MaxHunger = BoundCharacter.IsValid() ? CachedMaxHunger : Character->GetMaxHunger();
+		const int32 Tier = BoundCharacter.IsValid() ? CachedToolTier : Character->GetToolTier();
+		const int32 Level = BoundCharacter.IsValid() ? CachedLevel : Character->GetLevel();
+		const int32 XP = BoundCharacter.IsValid() ? CachedXP : Character->GetXP();
+		const float StaminaPercent = MaxStamina > 0 ? Stamina / MaxStamina : 0.f;
+		const float HungerPercent = MaxHunger > 0 ? Hunger / MaxHunger : 0.f;
 		DrawRect(FLinearColor(0.08f, 0.12f, 0.2f), Margin, H - Margin - 40.f, 240.f, 12.f);
 		DrawRect(FLinearColor(0.3f, 0.6f, 1.f), Margin, H - Margin - 40.f, 240.f * StaminaPercent, 12.f);
 		DrawRect(FLinearColor(0.2f, 0.12f, 0.05f), Margin + 250.f, H - Margin - 40.f, 160.f, 12.f);
 		DrawRect(FLinearColor(1.f, 0.65f, 0.25f), Margin + 250.f, H - Margin - 40.f, 160.f * HungerPercent, 12.f);
-		DrawText(FString::Printf(TEXT("Stamina %d   Hunger %d   Tier %d   Lv %d  (XP %d)"), FMath::RoundToInt(Character->GetStamina()), FMath::RoundToInt(Character->GetHunger()), Character->GetToolTier(), Stats->GetLevel(), Stats->GetXP()),
+		DrawText(FString::Printf(TEXT("Stamina %d   Hunger %d   Tier %d   Lv %d  (XP %d)"), FMath::RoundToInt(Stamina), FMath::RoundToInt(Hunger), Tier, Level, XP),
 			FLinearColor(0.85f, 0.9f, 1.f), Margin, H - Margin - 104.f, Small, 0.95f);
 	}
 
@@ -208,4 +220,84 @@ void AFarmHUD::DrawHUD()
 		GetTextSize(Toast, TextW, TextH, Small, 1.25f);
 		DrawText(Toast, FLinearColor(1.f, 0.9f, 0.4f, ToastAlpha), (W - TextW) * 0.5f, 120.f, Small, 1.25f);
 	}
+}
+
+void AFarmHUD::BindToCharacter(AFarmCharacter* Character)
+{
+	Unbind();
+	if (!Character || !Character->GetAbilitySystemComponent()) return;
+	UAbilitySystemComponent* AbilitySystem = Character->GetAbilitySystemComponent();
+	BoundCharacter = Character;
+
+	HealthHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmHUD::OnHealthChanged);
+	StaminaHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetStaminaAttribute()).AddUObject(this, &AFarmHUD::OnStaminaChanged);
+	HungerHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHungerAttribute()).AddUObject(this, &AFarmHUD::OnHungerChanged);
+	ToolTierHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetToolTierAttribute()).AddUObject(this, &AFarmHUD::OnToolTierChanged);
+	XPHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetXPAttribute()).AddUObject(this, &AFarmHUD::OnXPChanged);
+
+	CachedHealth = Character->GetHealth();
+	CachedMaxHealth = Character->GetMaxHealth();
+	CachedStamina = Character->GetStamina();
+	CachedMaxStamina = Character->GetMaxStamina();
+	CachedHunger = Character->GetHunger();
+	CachedMaxHunger = Character->GetMaxHunger();
+	CachedToolTier = Character->GetToolTier();
+	CachedLevel = Character->GetLevel();
+	CachedXP = Character->GetXP();
+}
+
+void AFarmHUD::Unbind()
+{
+	if (AFarmCharacter* Character = BoundCharacter.Get())
+	{
+		if (UAbilitySystemComponent* AbilitySystem = Character->GetAbilitySystemComponent())
+		{
+			AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).Remove(HealthHandle);
+			AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetStaminaAttribute()).Remove(StaminaHandle);
+			AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHungerAttribute()).Remove(HungerHandle);
+			AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetToolTierAttribute()).Remove(ToolTierHandle);
+			AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetXPAttribute()).Remove(XPHandle);
+		}
+	}
+	HealthHandle.Reset();
+	StaminaHandle.Reset();
+	HungerHandle.Reset();
+	ToolTierHandle.Reset();
+	XPHandle.Reset();
+	BoundCharacter.Reset();
+}
+
+void AFarmHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Unbind();
+	Super::EndPlay(EndPlayReason);
+}
+
+void AFarmHUD::OnHealthChanged(const FOnAttributeChangeData& Data)
+{
+	CachedHealth = FMath::RoundToInt(Data.NewValue);
+	CachedMaxHealth = BoundCharacter.IsValid() ? BoundCharacter->GetMaxHealth() : CachedMaxHealth;
+}
+
+void AFarmHUD::OnStaminaChanged(const FOnAttributeChangeData& Data)
+{
+	CachedStamina = Data.NewValue;
+	CachedMaxStamina = BoundCharacter.IsValid() ? BoundCharacter->GetMaxStamina() : CachedMaxStamina;
+}
+
+void AFarmHUD::OnHungerChanged(const FOnAttributeChangeData& Data)
+{
+	CachedHunger = Data.NewValue;
+	CachedMaxHunger = BoundCharacter.IsValid() ? BoundCharacter->GetMaxHunger() : CachedMaxHunger;
+}
+
+void AFarmHUD::OnToolTierChanged(const FOnAttributeChangeData& Data)
+{
+	CachedToolTier = FMath::RoundToInt(Data.NewValue);
+}
+
+void AFarmHUD::OnXPChanged(const FOnAttributeChangeData& Data)
+{
+	CachedXP = FMath::RoundToInt(Data.NewValue);
+	CachedLevel = BoundCharacter.IsValid() ? BoundCharacter->GetLevel() : CachedLevel;
 }

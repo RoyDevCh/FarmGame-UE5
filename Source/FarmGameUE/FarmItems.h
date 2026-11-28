@@ -51,6 +51,7 @@ namespace FarmItems
 			{ TEXT("sprinkler_kit"), TEXT("Sprinkler Kit"), EItemKind::Material, 0, 0 },
 			{ TEXT("mixing_pot_kit"), TEXT("Mixing Pot Kit"), EItemKind::Material, 0, 0 },
 			{ TEXT("fishing_rod"), TEXT("Fishing Rod"), EItemKind::Material, 1, 1 },
+			{ TEXT("whetstone"), TEXT("Whetstone"), EItemKind::Material, 15, 5 },
 			{ TEXT("fish"), TEXT("Fish"), EItemKind::Food, 0, 12 },
 			{ TEXT("cooked_fish"), TEXT("Cooked Fish"), EItemKind::Food, 2, 2 },
 			{ TEXT("cheese"), TEXT("Cheese"), EItemKind::Food, 0, 14 },

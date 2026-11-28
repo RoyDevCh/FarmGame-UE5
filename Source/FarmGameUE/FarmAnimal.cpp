@@ -1,4 +1,8 @@
 #include "FarmAnimal.h"
+#include "FarmAttributeSet.h"
+#include "FarmGameplayEffects.h"
+#include "FarmGameplayTags.h"
+#include "AbilitySystemComponent.h"
 #include "FarmArt.h"
 #include "FarmAudio.h"
 #include "FarmCharacter.h"
@@ -34,6 +38,39 @@ AFarmAnimal::AFarmAnimal()
 	Head->SetupAttachment(Body);
 	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Head->SetVisibility(false);
+
+	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
+	AttributeSet = CreateDefaultSubobject<UFarmAttributeSet>(TEXT("AttributeSet"));
+	if (AbilitySystem)
+	{
+		AbilitySystem->AddAttributeSetSubobject<UFarmAttributeSet>(AttributeSet);
+	}
+}
+
+void AFarmAnimal::BeginPlay()
+{
+	Super::BeginPlay();
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), static_cast<float>(PendingMaxHealth));
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(PendingMaxHealth));
+	}
+}
+
+UAbilitySystemComponent* AFarmAnimal::GetAbilitySystemComponent() const
+{
+	return AbilitySystem;
+}
+
+int32 AFarmAnimal::GetHealth() const
+{
+	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetHealth()) : 0;
+}
+
+int32 AFarmAnimal::GetMaxHealth() const
+{
+	return AttributeSet ? FMath::Max(1, FMath::RoundToInt(AttributeSet->GetMaxHealth())) : 1;
 }
 
 void AFarmAnimal::Configure(EAnimalType InType, const FVector& InHome)
@@ -43,16 +80,20 @@ void AFarmAnimal::Configure(EAnimalType InType, const FVector& InHome)
 	switch (Type)
 	{
 	case EAnimalType::Chicken:
-		MaxHealth = 30;
+		PendingMaxHealth = 30;
 		break;
 	case EAnimalType::Cow:
-		MaxHealth = 70;
+		PendingMaxHealth = 70;
 		break;
 	case EAnimalType::Boar:
-		MaxHealth = 60;
+		PendingMaxHealth = 60;
 		break;
 	}
-	Health = MaxHealth;
+	if (AbilitySystem)
+	{
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), static_cast<float>(PendingMaxHealth));
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(PendingMaxHealth));
+	}
 	SetActorLocation(InHome);
 	ApplyVisual();
 
@@ -144,7 +185,7 @@ void AFarmAnimal::ApplyVisual()
 void AFarmAnimal::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (Health <= 0) return;
+	if (GetHealth() <= 0) return;
 
 	APawn* PlayerPawn = nullptr;
 	if (UWorld* World = GetWorld())
@@ -200,7 +241,7 @@ FString AFarmAnimal::GetPrompt(const AFarmPlayerController* PC) const
 {
 	if (IsHostile())
 	{
-		return FString::Printf(TEXT("Wild boar (HP %d/%d) - Left click to attack"), Health, MaxHealth);
+		return FString::Printf(TEXT("Wild boar (HP %d/%d) - Left click to attack"), GetHealth(), GetMaxHealth());
 	}
 	if (bProductReady)
 	{
@@ -215,7 +256,7 @@ FString AFarmAnimal::GetPrompt(const AFarmPlayerController* PC) const
 
 void AFarmAnimal::Interact(AFarmCharacter* Character)
 {
-	if (!Character || IsHostile() || Health <= 0) return;
+	if (!Character || IsHostile() || GetHealth() <= 0) return;
 	UFarmInventoryComponent* Inventory = Character->GetInventory();
 	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
 	if (!Inventory) return;
@@ -248,7 +289,11 @@ void AFarmAnimal::RestoreState(bool bInFed, bool bInProduct, int32 InHealth)
 {
 	bFed = bInFed;
 	bProductReady = bInProduct;
-	Health = FMath::Clamp(InHealth, 1, MaxHealth);
+	if (AbilitySystem)
+	{
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(InHealth));
+	}
+	PendingMaxHealth = FMath::Max(PendingMaxHealth, InHealth);
 }
 
 void AFarmAnimal::AdvanceDay()
@@ -273,15 +318,26 @@ void AFarmAnimal::AdvanceAnimation()
 
 void AFarmAnimal::ApplyDamage(int32 Amount, AFarmCharacter* Attacker)
 {
-	if (Health <= 0) return;
-	Health -= Amount;
+	if (GetHealth() <= 0) return;
+	if (AbilitySystem && AttributeSet)
+	{
+		FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+		Context.AddSourceObject(Attacker);
+		FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmDamageEffect::StaticClass(), 1.0f, Context);
+		if (Spec.IsValid())
+		{
+			Spec.Data->SetSetByCallerMagnitude(TAG_Data_Damage.GetTag(), -static_cast<float>(Amount));
+			AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+		}
+	}
+	const int32 HealthAfter = GetHealth();
 	if (AttackAnim && SkelBody && SkelBody->GetSkeletalMeshAsset())
 	{
 		SkelBody->PlayAnimation(AttackAnim, false);
 	}
 	FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal hit for %d (hp %d)"), Amount, Health);
-	if (Health > 0) return;
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal hit for %d (hp %d)"), Amount, HealthAfter);
+	if (HealthAfter > 0) return;
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal died"));
 
 	if (Attacker && Attacker->GetInventory())

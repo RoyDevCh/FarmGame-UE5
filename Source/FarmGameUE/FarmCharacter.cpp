@@ -186,6 +186,11 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 			LastToolTier = Tier;
 		}
 
+		if (AttributeSet)
+		{
+			GetCharacterMovement()->MaxWalkSpeed = FMath::Max(100.0f, AttributeSet->GetMoveSpeed());
+		}
+
 		const bool bWalking = GetVelocity().Size2D() > FarmStatsLogic::MovingSpeedThreshold;
 		if (bWalking && !MovementDrainHandle.IsValid())
 		{
@@ -277,6 +282,84 @@ float AFarmCharacter::GetMaxHunger() const
 int32 AFarmCharacter::GetToolTier() const
 {
 	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetToolTier()) : 0;
+}
+
+void AFarmCharacter::AddXP(int32 Amount)
+{
+	if (!AbilitySystem || Amount <= 0) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmXPEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetSetByCallerMagnitude(TAG_Data_XP.GetTag(), static_cast<float>(Amount));
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+}
+
+int32 AFarmCharacter::GetXP() const
+{
+	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetXP()) : 0;
+}
+
+int32 AFarmCharacter::GetLevel() const
+{
+	return AttributeSet ? FMath::Max(1, FMath::RoundToInt(AttributeSet->GetLevel())) : 1;
+}
+
+void AFarmCharacter::SetStamina(float InStamina)
+{
+	if (AbilitySystem) AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetStaminaAttribute(), FMath::Clamp(InStamina, 0.0f, GetMaxStamina()));
+}
+
+void AFarmCharacter::SetHunger(float InHunger)
+{
+	if (AbilitySystem) AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHungerAttribute(), FMath::Clamp(InHunger, 0.0f, GetMaxHunger()));
+}
+
+void AFarmCharacter::SetToolTierBase(int32 Tier)
+{
+	if (AbilitySystem) AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetToolTierAttribute(), static_cast<float>(FMath::Clamp(Tier, 0, 2)));
+	LastToolTier = FMath::Clamp(Tier, 0, 2);
+}
+
+void AFarmCharacter::ApplyToolBuff(float Duration)
+{
+	if (!AbilitySystem) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmToolBuffEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetDuration(Duration, true);
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+}
+
+void AFarmCharacter::ApplyPoison(float Duration)
+{
+	if (!AbilitySystem) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmPoisonEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetDuration(Duration, true);
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+}
+
+void AFarmCharacter::ApplySpeedBuff(float Duration)
+{
+	if (!AbilitySystem) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmSpeedEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetDuration(Duration, true);
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
 }
 
 void AFarmCharacter::RestoreHunger(int32 Amount)

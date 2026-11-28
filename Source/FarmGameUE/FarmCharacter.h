@@ -37,6 +37,18 @@ public:
 	int32 GetToolTier() const;
 	/** Restores hunger through a GAS instant effect. */
 	void RestoreHunger(int32 Amount);
+	void AddXP(int32 Amount);
+	int32 GetXP() const;
+	int32 GetLevel() const;
+	void SetStamina(float InStamina);
+	void SetHunger(float InHunger);
+	void SetToolTierBase(int32 Tier);
+	/** Infinite-tier buff for a while (whetstone). */
+	void ApplyToolBuff(float Duration);
+	/** Damage over time (poison vial). */
+	void ApplyPoison(float Duration);
+	/** Walk-speed buff (speed potion). */
+	void ApplySpeedBuff(float Duration);
 
 	void ApplyDamage(int32 Amount, AActor* Source);
 	void Heal(int32 Amount);

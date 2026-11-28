@@ -129,6 +129,7 @@ void AFarmPlayerController::SetupInputComponent()
 	InputComponent->BindAction(TEXT("Eat"), IE_Pressed, this, &AFarmPlayerController::EatFood);
 	InputComponent->BindAction(TEXT("Equip"), IE_Pressed, this, &AFarmPlayerController::CycleEquipment);
 	InputComponent->BindAction(TEXT("EquipPanel"), IE_Pressed, this, &AFarmPlayerController::ToggleEquipPanel);
+	InputComponent->BindAction(TEXT("Sharpen"), IE_Pressed, this, &AFarmPlayerController::SharpenTool);
 	InputComponent->BindAction(TEXT("Cancel"), IE_Pressed, this, &AFarmPlayerController::CancelMode);
 
 	InputComponent->BindAction(TEXT("Craft1"), IE_Pressed, this, &AFarmPlayerController::Craft1);
@@ -512,6 +513,21 @@ void AFarmPlayerController::Attack()
 	}
 }
 
+void AFarmPlayerController::SharpenTool()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !Farmer->GetInventory()) return;
+	if (Farmer->GetInventory()->GetCount(TEXT("whetstone")) <= 0)
+	{
+		ShowToast(TEXT("Need a whetstone"));
+		return;
+	}
+	Farmer->GetInventory()->RemoveItem(TEXT("whetstone"), 1);
+	Farmer->ApplyToolBuff(60.f);
+	FarmAudio::Play(this, TEXT("/Game/Art/Audio/craft.craft"), 0.7f);
+	ShowToast(TEXT("Tool sharpened (+1 tier)"));
+}
+
 void AFarmPlayerController::TryGatherNode(AFarmResourceNode* Node)
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
@@ -636,7 +652,7 @@ const TArray<AFarmPlayerController::FShopEntry>& AFarmPlayerController::GetShopS
 		{ TEXT("carrot_seed"), 3 }, { TEXT("potato_seed"), 5 }, { TEXT("corn_seed"), 6 },
 		{ TEXT("tomato_seed"), 7 }, { TEXT("pumpkin_seed"), 10 },
 		{ TEXT("hay"), 4 }, { TEXT("ore"), 8 }, { TEXT("wood"), 2 }, { TEXT("stone"), 2 },
-		{ TEXT("apple"), 5 }, { TEXT("bread"), 8 }
+		{ TEXT("apple"), 5 }, { TEXT("bread"), 8 }, { TEXT("whetstone"), 15 }
 	};
 	return Stock;
 }
@@ -969,6 +985,21 @@ void AFarmPlayerController::EatFood()
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
 	if (!Farmer || !Farmer->GetInventory()) return;
 	UFarmInventoryComponent* Inventory = Farmer->GetInventory();
+
+	if (Inventory->GetCount(TEXT("potion_green")) > 0)
+	{
+		Inventory->RemoveItem(TEXT("potion_green"), 1);
+		Farmer->ApplySpeedBuff(8.f);
+		ShowToast(TEXT("Drank a speed potion"));
+		return;
+	}
+	if (Inventory->GetCount(TEXT("potion_black")) > 0)
+	{
+		Inventory->RemoveItem(TEXT("potion_black"), 1);
+		Farmer->ApplyPoison(10.f);
+		ShowToast(TEXT("Drank a poison vial"));
+		return;
+	}
 
 	struct FFood { FName Id; int32 Heal; };
 	const FFood Foods[] = { { TEXT("cooked_fish"), 30 }, { TEXT("soup"), 25 }, { TEXT("bread"), 20 }, { TEXT("cheese"), 15 }, { TEXT("apple"), 10 }, { TEXT("fish"), 12 }, { TEXT("meat"), 15 }, { TEXT("milk"), 8 }, { TEXT("egg"), 5 } };

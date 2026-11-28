@@ -2,11 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "AbilitySystemInterface.h"
 #include "FarmAnimal.generated.h"
 
 class UStaticMeshComponent;
 class AFarmCharacter;
 class AFarmPlayerController;
+class UAbilitySystemComponent;
+class UFarmAttributeSet;
 
 UENUM()
 enum class EAnimalType : uint8
@@ -18,12 +21,14 @@ enum class EAnimalType : uint8
 
 /** Livestock that produces goods when fed, plus hostile boars. */
 UCLASS()
-class FARMGAMEUE_API AFarmAnimal : public AActor
+class FARMGAMEUE_API AFarmAnimal : public AActor, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
 public:
 	AFarmAnimal();
+	virtual void BeginPlay() override;
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	void Configure(EAnimalType InType, const FVector& InHome);
 	virtual void Tick(float DeltaSeconds) override;
@@ -34,8 +39,8 @@ public:
 	void ApplyDamage(int32 Amount, AFarmCharacter* Attacker);
 
 	EAnimalType GetType() const { return Type; }
-	int32 GetHealth() const { return Health; }
-	int32 GetMaxHealth() const { return MaxHealth; }
+	int32 GetHealth() const;
+	int32 GetMaxHealth() const;
 	bool IsHostile() const { return Type == EAnimalType::Boar; }
 	bool HasProduct() const { return bProductReady; }
 	bool IsFed() const { return bFed; }
@@ -51,8 +56,9 @@ protected:
 	UPROPERTY(VisibleAnywhere) UStaticMeshComponent* Head;
 
 	EAnimalType Type = EAnimalType::Chicken;
-	int32 Health = 30;
-	int32 MaxHealth = 30;
+	UPROPERTY() UAbilitySystemComponent* AbilitySystem = nullptr;
+	UPROPERTY() UFarmAttributeSet* AttributeSet = nullptr;
+	int32 PendingMaxHealth = 30;
 	bool bFed = false;
 	bool bProductReady = false;
 	float AttackCooldown = 0.f;

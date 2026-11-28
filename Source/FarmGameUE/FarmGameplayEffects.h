@@ -76,6 +76,33 @@ public:
 	UFarmToolBuffEffect();
 };
 
+/** Instant XP grant (SetByCaller Data.XP). */
+UCLASS()
+class FARMGAMEUE_API UFarmXPEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+public:
+	UFarmXPEffect();
+};
+
+/** Duration poison: -2 HP per second. */
+UCLASS()
+class FARMGAMEUE_API UFarmPoisonEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+public:
+	UFarmPoisonEffect();
+};
+
+/** Duration speed buff: +240 walk speed. */
+UCLASS()
+class FARMGAMEUE_API UFarmSpeedEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+public:
+	UFarmSpeedEffect();
+};
+
 /** Instant -8 stamina for a melee swing. */
 UCLASS()
 class FARMGAMEUE_API UFarmMeleeCostEffect : public UGameplayEffect

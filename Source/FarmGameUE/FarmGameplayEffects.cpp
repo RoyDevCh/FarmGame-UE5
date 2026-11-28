@@ -72,8 +72,30 @@ UFarmHungerDrainEffect::UFarmHungerDrainEffect()
 
 UFarmToolBuffEffect::UFarmToolBuffEffect()
 {
-	DurationPolicy = EGameplayEffectDurationType::Infinite;
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(60.0f));
 	AddFixedModifier(this, UFarmAttributeSet::GetToolTierAttribute(), EGameplayModOp::Additive, 1.0f);
+}
+
+UFarmXPEffect::UFarmXPEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::Instant;
+	AddSetByCallerModifier(this, UFarmAttributeSet::GetXPAttribute(), EGameplayModOp::Additive, TAG_Data_XP.GetTag());
+}
+
+UFarmPoisonEffect::UFarmPoisonEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(10.0f));
+	Period = 1.0f;
+	AddFixedModifier(this, UFarmAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, -2.0f);
+}
+
+UFarmSpeedEffect::UFarmSpeedEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(8.0f));
+	AddFixedModifier(this, UFarmAttributeSet::GetMoveSpeedAttribute(), EGameplayModOp::Additive, 240.0f);
 }
 
 UFarmMeleeCostEffect::UFarmMeleeCostEffect()

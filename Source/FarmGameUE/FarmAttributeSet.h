@@ -48,6 +48,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData ToolTier;
 	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, ToolTier)
 
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData XP;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, XP)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData Level;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, Level)
+
+	/** Walk speed; status effects (speed potion) modify this. */
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData MoveSpeed;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, MoveSpeed)
+
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 };

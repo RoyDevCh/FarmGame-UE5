@@ -313,7 +313,7 @@ void AFarmGameMode::NotifyProduced(FName ItemId, int32 Amount)
 				if (AFarmCharacter* Farmer = Cast<AFarmCharacter>(PC->GetPawn()))
 				{
 					if (Farmer->GetInventory()) Farmer->GetInventory()->AddGold(Quest.Reward);
-					if (Farmer->GetStats()) Farmer->GetStats()->AddXP(25);
+					Farmer->AddXP(25);
 				}
 			}
 		}
@@ -714,6 +714,9 @@ void AFarmGameMode::SaveGame(AFarmCharacter* Character)
 			Save->Items = Inventory->Items;
 		}
 		Save->PlayerHealth = Character->GetHealth();
+	Save->PlayerStamina = Character->GetStamina();
+	Save->PlayerHunger = Character->GetHunger();
+	Save->PlayerToolTier = Character->GetToolTier();
 	Save->Quests = Quests;
 	Save->ActiveQuestIndex = ActiveQuestIndex;
 	}
@@ -767,6 +770,9 @@ bool AFarmGameMode::LoadGame(AFarmCharacter* Character)
 			Inventory->Items = Save->Items;
 		}
 		Character->SetHealth(Save->PlayerHealth);
+	Character->SetStamina(Save->PlayerStamina);
+	Character->SetHunger(Save->PlayerHunger);
+	Character->SetToolTierBase(Save->PlayerToolTier);
 	if (Save->Quests.Num() > 0)
 	{
 		Quests = Save->Quests;
