@@ -1,4 +1,5 @@
 #include "FarmDeathAbility.h"
+#include "AbilitySystemComponent.h"
 #include "FarmAnimal.h"
 #include "FarmCharacter.h"
 #include "FarmGameplayTags.h"
