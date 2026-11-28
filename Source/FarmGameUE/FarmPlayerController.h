@@ -88,6 +88,9 @@ public:
 	void HandleMenuNewGame();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugNewGame();
 	UFUNCTION(Exec) void FarmNewGame();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugDamage(int32 Amount);
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugHeal(int32 Amount);
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugAttack();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;

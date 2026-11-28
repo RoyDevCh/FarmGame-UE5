@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "AbilitySystemInterface.h"
 #include "FarmCharacter.generated.h"
 
 class USpringArmComponent;
@@ -9,10 +10,12 @@ class UCameraComponent;
 class UStaticMeshComponent;
 class UFarmInventoryComponent;
 class UFarmStatsComponent;
+class UAbilitySystemComponent;
+class UFarmAttributeSet;
 
 /** Top-down farmer pawn. */
 UCLASS()
-class FARMGAMEUE_API AFarmCharacter : public ACharacter
+class FARMGAMEUE_API AFarmCharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -24,6 +27,8 @@ public:
 
 	UFarmInventoryComponent* GetInventory() const { return Inventory; }
 	UFarmStatsComponent* GetStats() const { return Stats; }
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	UFarmAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
 	void ApplyDamage(int32 Amount, AActor* Source);
 	void Heal(int32 Amount);
@@ -43,6 +48,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UStaticMeshComponent* ToolMesh;
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmInventoryComponent* Inventory;
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmStatsComponent* Stats;
+	UPROPERTY(VisibleAnywhere, Category = "GAS") UAbilitySystemComponent* AbilitySystem;
+	UPROPERTY(VisibleAnywhere, Category = "GAS") UFarmAttributeSet* AttributeSet;
 
 	FVector HomeLocation = FVector::ZeroVector;
 	UPROPERTY() class UAnimSequence* IdleAnim = nullptr;

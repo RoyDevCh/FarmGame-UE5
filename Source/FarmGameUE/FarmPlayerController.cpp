@@ -16,6 +16,7 @@
 #include "FarmCampfire.h"
 #include "FarmPet.h"
 #include "FarmRideable.h"
+#include "FarmMeleeAbility.h"
 #include "FarmLadder.h"
 #include "EngineUtils.h"
 #include "FarmSettingsWidget.h"
@@ -510,26 +511,9 @@ void AFarmPlayerController::Attack()
 	}
 	AttackCooldown = 0.45f;
 
-	const FVector Origin = Farmer->GetActorLocation();
-	const FVector Forward = Farmer->GetActorForwardVector().GetSafeNormal2D();
-	AFarmAnimal* Best = nullptr;
-	float BestDist = TNumericLimits<float>::Max();
-	for (AFarmAnimal* Animal : GM->Animals)
+	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
 	{
-		if (!Animal || Animal->GetHealth() <= 0) continue;
-		const FVector To = Animal->GetActorLocation() - Origin;
-		const float Dist = To.Size2D();
-		if (Dist > 320.f || Dist >= BestDist) continue;
-		Best = Animal;
-		BestDist = Dist;
-	}
-
-	FarmAudio::Play(this, TEXT("/Game/Art/Audio/fast_woosh.fast_woosh"), 0.8f);
-	Farmer->PlayAttackAnim();
-	if (Best)
-	{
-		const int32 Damage = 34 + FMath::RoundToInt(Farmer->GetStats()->GetModifierBonus(EFarmStat::MeleeDamage));
-		Best->ApplyDamage(Damage, Farmer);
+		AbilitySystem->TryActivateAbilityByClass(UFarmMeleeAbility::StaticClass());
 	}
 }
 
@@ -1081,6 +1065,27 @@ void AFarmPlayerController::HandleMenuPrimary()
 void AFarmPlayerController::DebugNewGame()
 {
 	HandleMenuNewGame();
+}
+
+void AFarmPlayerController::DebugDamage(int32 Amount)
+{
+	if (AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn()))
+	{
+		Farmer->ApplyDamage(Amount, nullptr);
+	}
+}
+
+void AFarmPlayerController::DebugAttack()
+{
+	Attack();
+}
+
+void AFarmPlayerController::DebugHeal(int32 Amount)
+{
+	if (AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn()))
+	{
+		Farmer->Heal(Amount);
+	}
 }
 
 void AFarmPlayerController::FarmNewGame()

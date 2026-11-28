@@ -6,6 +6,12 @@
 #include "FarmGameMode.h"
 #include "FarmInventoryComponent.h"
 #include "FarmStatsComponent.h"
+#include "FarmAttributeSet.h"
+#include "FarmGameplayEffects.h"
+#include "FarmGameplayTags.h"
+#include "FarmMeleeAbility.h"
+#include "AbilitySystemComponent.h"
+#include "GameplayEffect.h"
 #include "FarmPlayerController.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -53,13 +59,25 @@ AFarmCharacter::AFarmCharacter()
 
 	Inventory = CreateDefaultSubobject<UFarmInventoryComponent>(TEXT("Inventory"));
 	Stats = CreateDefaultSubobject<UFarmStatsComponent>(TEXT("Stats"));
+	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
+	AttributeSet = CreateDefaultSubobject<UFarmAttributeSet>(TEXT("AttributeSet"));
+	if (AbilitySystem)
+	{
+		AbilitySystem->AddAttributeSetSubobject<UFarmAttributeSet>(AttributeSet);
+	}
 }
 
 void AFarmCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	HomeLocation = GetActorLocation();
-	if (Stats) Stats->SetHealth(Stats->GetMaxHealth());
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmMeleeAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), 100.0f);
+	}
 
 	if (USkeletalMeshComponent* Skel = GetMesh())
 	{
@@ -170,29 +188,37 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 
 void AFarmCharacter::Heal(int32 Amount)
 {
-	if (!Stats) return;
-	const int32 Restored = Stats->Heal(Amount);
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: healed %d -> HP %d"), Restored, Stats->GetHealth());
+	if (!AbilitySystem || !AttributeSet || Amount <= 0) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmHealEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetSetByCallerMagnitude(TAG_Data_Heal.GetTag(), static_cast<float>(Amount));
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: healed %d -> HP %d"), Amount, GetHealth());
 }
 
 void AFarmCharacter::SetHealth(int32 InHealth)
 {
-	if (Stats) Stats->SetHealth(InHealth);
+	if (!AbilitySystem) return;
+	AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), FMath::Clamp(static_cast<float>(InHealth), 0.0f, static_cast<float>(GetMaxHealth())));
 }
 
 int32 AFarmCharacter::GetHealth() const
 {
-	return Stats ? Stats->GetHealth() : 0;
+	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetHealth()) : 0;
 }
 
 int32 AFarmCharacter::GetMaxHealth() const
 {
-	return Stats ? Stats->GetMaxHealth() : 1;
+	return AttributeSet ? FMath::Max(1, FMath::RoundToInt(AttributeSet->GetMaxHealth())) : 1;
 }
 
 bool AFarmCharacter::IsDead() const
 {
-	return Stats ? Stats->IsDead() : true;
+	return GetHealth() <= 0;
 }
 
 void AFarmCharacter::PlayAttackAnim()
@@ -205,10 +231,23 @@ void AFarmCharacter::PlayAttackAnim()
 	}
 }
 
+UAbilitySystemComponent* AFarmCharacter::GetAbilitySystemComponent() const
+{
+	return AbilitySystem;
+}
+
 void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 {
-	if (!Stats || Amount <= 0 || IsDead()) return;
-	const int32 Dealt = Stats->ApplyDamage(Amount);
+	if (!AbilitySystem || !AttributeSet || Amount <= 0 || IsDead()) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(Source);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmDamageEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetSetByCallerMagnitude(TAG_Data_Damage.GetTag(), -static_cast<float>(Amount));
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+	const int32 Dealt = Amount;
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: damage %d from %s at distance %.0f -> HP %d"), Dealt,
 		*GetNameSafe(Source), Source ? FVector::Dist2D(Source->GetActorLocation(), GetActorLocation()) : -1.f, GetHealth());
 	if (IsDead())
@@ -220,7 +259,7 @@ void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 void AFarmCharacter::Respawn()
 {
 	SetActorLocation(HomeLocation);
-	if (Stats) Stats->SetHealth(Stats->GetMaxHealth());
+	SetHealth(GetMaxHealth());
 	if (AFarmPlayerController* PC = GetController<AFarmPlayerController>())
 	{
 		PC->ShowToast(TEXT("You passed out... back at the farm"));

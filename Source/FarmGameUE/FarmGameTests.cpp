@@ -805,4 +805,23 @@ bool FFarmActionGateTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmGasAttributeTest, "FarmGame.GAS.AttributeSetDefaults",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmGasAttributeTest::RunTest(const FString& Parameters)
+{
+	UFarmAttributeSet* Attributes = NewObject<UFarmAttributeSet>();
+	TestNotNull(TEXT("attribute set"), Attributes);
+	TestEqual(TEXT("default health"), FMath::RoundToInt(Attributes->GetHealth()), 100);
+	TestEqual(TEXT("default max health"), FMath::RoundToInt(Attributes->GetMaxHealth()), 100);
+	TestEqual(TEXT("default attack"), FMath::RoundToInt(Attributes->GetAttack()), 34);
+	float OverMax = 150.0f;
+	Attributes->PreAttributeChange(UFarmAttributeSet::GetHealthAttribute(), OverMax);
+	TestEqual(TEXT("health clamps to max"), FMath::RoundToInt(OverMax), 100);
+	float Negative = -5.0f;
+	Attributes->PreAttributeChange(UFarmAttributeSet::GetHealthAttribute(), Negative);
+	TestEqual(TEXT("health clamps to zero"), FMath::RoundToInt(Negative), 0);
+	return true;
+}
+
 #endif
