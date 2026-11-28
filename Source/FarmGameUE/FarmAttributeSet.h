@@ -32,6 +32,22 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData Defense;
 	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, Defense)
 
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData Stamina;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, Stamina)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData MaxStamina;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, MaxStamina)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData Hunger;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, Hunger)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData MaxHunger;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, MaxHunger)
+
+	/** Current tool tier (0 hands, 1 tool, 2 steel); driven by equipment and buffs. */
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes") FGameplayAttributeData ToolTier;
+	FARM_ATTRIBUTE_ACCESSORS(UFarmAttributeSet, ToolTier)
+
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 };

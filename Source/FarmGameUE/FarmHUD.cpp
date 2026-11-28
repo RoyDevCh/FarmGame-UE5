@@ -46,13 +46,13 @@ void AFarmHUD::DrawHUD()
 
 	if (const UFarmStatsComponent* Stats = Character->GetStats())
 	{
-		const float StaminaPercent = Stats->GetMaxStamina() > 0 ? Stats->GetStamina() / Stats->GetMaxStamina() : 0.f;
-		const float HungerPercent = Stats->GetMaxHunger() > 0 ? Stats->GetHunger() / Stats->GetMaxHunger() : 0.f;
+		const float StaminaPercent = Character->GetMaxStamina() > 0 ? Character->GetStamina() / Character->GetMaxStamina() : 0.f;
+		const float HungerPercent = Character->GetMaxHunger() > 0 ? Character->GetHunger() / Character->GetMaxHunger() : 0.f;
 		DrawRect(FLinearColor(0.08f, 0.12f, 0.2f), Margin, H - Margin - 40.f, 240.f, 12.f);
 		DrawRect(FLinearColor(0.3f, 0.6f, 1.f), Margin, H - Margin - 40.f, 240.f * StaminaPercent, 12.f);
 		DrawRect(FLinearColor(0.2f, 0.12f, 0.05f), Margin + 250.f, H - Margin - 40.f, 160.f, 12.f);
 		DrawRect(FLinearColor(1.f, 0.65f, 0.25f), Margin + 250.f, H - Margin - 40.f, 160.f * HungerPercent, 12.f);
-		DrawText(FString::Printf(TEXT("Stamina %d   Hunger %d   Lv %d  (XP %d)"), FMath::RoundToInt(Stats->GetStamina()), FMath::RoundToInt(Stats->GetHunger()), Stats->GetLevel(), Stats->GetXP()),
+		DrawText(FString::Printf(TEXT("Stamina %d   Hunger %d   Tier %d   Lv %d  (XP %d)"), FMath::RoundToInt(Character->GetStamina()), FMath::RoundToInt(Character->GetHunger()), Character->GetToolTier(), Stats->GetLevel(), Stats->GetXP()),
 			FLinearColor(0.85f, 0.9f, 1.f), Margin, H - Margin - 104.f, Small, 0.95f);
 	}
 

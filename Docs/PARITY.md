@@ -20,7 +20,7 @@
 | 移动 / 俯视相机 | WASD + SpringArm | ✅ |
 | 攻击（Combat） | 左键/F，34 伤害 | 🟡（无装备/武器差异） |
 | 锄头 / 浇水 / 砍伐 | E 交互分派 | ✅ |
-| 属性 / XP / 等级 | HP/攻击/防御走 **GAS**（`UFarmAttributeSet` + GE + GA_Melee）；体力/饥饿/XP 仍在 `UFarmStatsComponent` | 🟡（B1 完成，B2 待迁移） |
+| 属性 / XP / 等级 | **GAS**：HP/体力/饥饿/攻击/防御/工具等级在 `UFarmAttributeSet`；GE 管伤害/治疗/体力/饥饿/冷却/工具 buff；GA_Melee + GA_Gather；仅 XP/Level 仍在 `UFarmStatsComponent` | ✅（XP 待迁） |
 | 体力 / 饥饿 | 同组件：移动耗体力、饥饿随时间下降、进食回复、HUD 双条 | ✅ |
 | 装备栏 / 手持物切换 | `EquippedTool` + `X` 循环 + `SFarmEquipWidget`（I 打开，四工具行、EQUIPPED 高亮） | ✅（无护甲/武器差异） |
 | 攀爬 / 游泳 / 骑乘 | `AFarmLadder` 上爬、`AFarmWater` 减速/游泳、`AFarmRideable` 骑乘 | ✅（游泳无浮力/体力消耗） |

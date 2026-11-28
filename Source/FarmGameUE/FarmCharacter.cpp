@@ -10,6 +10,7 @@
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
 #include "FarmMeleeAbility.h"
+#include "FarmGatherAbility.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
 #include "FarmPlayerController.h"
@@ -75,8 +76,18 @@ void AFarmCharacter::BeginPlay()
 	{
 		AbilitySystem->InitAbilityActorInfo(this, this);
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmMeleeAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmGatherAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), 100.0f);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxStaminaAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetStaminaAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHungerAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHungerAttribute(), 100.0f);
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetToolTierAttribute(), 0.0f);
+
+		FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+		AbilitySystem->ApplyGameplayEffectToSelf(GetDefault<UFarmStaminaRegenEffect>(), 1.0f, Context);
+		AbilitySystem->ApplyGameplayEffectToSelf(GetDefault<UFarmHungerDrainEffect>(), 1.0f, Context);
 	}
 
 	if (USkeletalMeshComponent* Skel = GetMesh())
@@ -166,6 +177,28 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	UpdateToolVisual();
 
+	if (AbilitySystem && AttributeSet)
+	{
+		const int32 Tier = Inventory ? FarmLogic::ToolTier(Inventory->EquippedTool) : 0;
+		if (Tier != LastToolTier)
+		{
+			AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetToolTierAttribute(), static_cast<float>(Tier));
+			LastToolTier = Tier;
+		}
+
+		const bool bWalking = GetVelocity().Size2D() > FarmStatsLogic::MovingSpeedThreshold;
+		if (bWalking && !MovementDrainHandle.IsValid())
+		{
+			FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+			MovementDrainHandle = AbilitySystem->ApplyGameplayEffectToSelf(GetDefault<UFarmStaminaDrainEffect>(), 1.0f, Context);
+		}
+		else if (!bWalking && MovementDrainHandle.IsValid())
+		{
+			AbilitySystem->RemoveActiveGameplayEffect(MovementDrainHandle);
+			MovementDrainHandle.Invalidate();
+		}
+	}
+
 	USkeletalMeshComponent* Skel = GetMesh();
 	if (!Skel || !Skel->GetSkeletalMeshAsset()) return;
 
@@ -219,6 +252,44 @@ int32 AFarmCharacter::GetMaxHealth() const
 bool AFarmCharacter::IsDead() const
 {
 	return GetHealth() <= 0;
+}
+
+float AFarmCharacter::GetStamina() const
+{
+	return AttributeSet ? AttributeSet->GetStamina() : 0.0f;
+}
+
+float AFarmCharacter::GetMaxStamina() const
+{
+	return AttributeSet ? AttributeSet->GetMaxStamina() : 1.0f;
+}
+
+float AFarmCharacter::GetHunger() const
+{
+	return AttributeSet ? AttributeSet->GetHunger() : 0.0f;
+}
+
+float AFarmCharacter::GetMaxHunger() const
+{
+	return AttributeSet ? AttributeSet->GetMaxHunger() : 1.0f;
+}
+
+int32 AFarmCharacter::GetToolTier() const
+{
+	return AttributeSet ? FMath::RoundToInt(AttributeSet->GetToolTier()) : 0;
+}
+
+void AFarmCharacter::RestoreHunger(int32 Amount)
+{
+	if (!AbilitySystem || Amount <= 0) return;
+	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UFarmHungerRestoreEffect::StaticClass(), 1.0f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetSetByCallerMagnitude(TAG_Data_HungerRestore.GetTag(), static_cast<float>(Amount));
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
 }
 
 void AFarmCharacter::PlayAttackAnim()

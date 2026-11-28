@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayEffectTypes.h"
 #include "FarmCharacter.generated.h"
 
 class USpringArmComponent;
@@ -29,6 +30,13 @@ public:
 	UFarmStatsComponent* GetStats() const { return Stats; }
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UFarmAttributeSet* GetAttributeSet() const { return AttributeSet; }
+	float GetStamina() const;
+	float GetMaxStamina() const;
+	float GetHunger() const;
+	float GetMaxHunger() const;
+	int32 GetToolTier() const;
+	/** Restores hunger through a GAS instant effect. */
+	void RestoreHunger(int32 Amount);
 
 	void ApplyDamage(int32 Amount, AActor* Source);
 	void Heal(int32 Amount);
@@ -50,6 +58,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmStatsComponent* Stats;
 	UPROPERTY(VisibleAnywhere, Category = "GAS") UAbilitySystemComponent* AbilitySystem;
 	UPROPERTY(VisibleAnywhere, Category = "GAS") UFarmAttributeSet* AttributeSet;
+	FActiveGameplayEffectHandle MovementDrainHandle;
+	int32 LastToolTier = -1;
 
 	FVector HomeLocation = FVector::ZeroVector;
 	UPROPERTY() class UAnimSequence* IdleAnim = nullptr;

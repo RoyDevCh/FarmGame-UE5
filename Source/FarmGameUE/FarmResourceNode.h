@@ -27,6 +27,8 @@ public:
 
 	void Configure(EResourceType InType, int32 InAmount);
 	void Interact(AFarmCharacter* Character);
+	/** Harvests one charge; returns the amount granted (0 when it failed). */
+	int32 Harvest(AFarmCharacter* Harvester);
 	FString GetPrompt(const AFarmPlayerController* PC) const;
 	void Regrow();
 

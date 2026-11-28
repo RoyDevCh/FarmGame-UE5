@@ -51,6 +51,8 @@ public:
 	void CycleEquipment();
 	/** Action gate used by gathering: stamina + short cooldown. */
 	bool ConsumeGatherAction();
+	/** Activates the GAS gathering ability against the nearest node. */
+	void TryGatherNode(class AFarmResourceNode* Node);
 	bool IsInventoryOpen() const { return bInventoryOpen; }
 	bool IsSlateInventoryActive() const { return InventoryWidget.IsValid(); }
 
@@ -91,6 +93,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugDamage(int32 Amount);
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugHeal(int32 Amount);
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugAttack();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugGather();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;

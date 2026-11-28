@@ -817,6 +817,14 @@ bool FFarmGasAttributeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("default health"), FMath::RoundToInt(Attributes->GetHealth()), 100);
 	TestEqual(TEXT("default max health"), FMath::RoundToInt(Attributes->GetMaxHealth()), 100);
 	TestEqual(TEXT("default attack"), FMath::RoundToInt(Attributes->GetAttack()), 34);
+	TestEqual(TEXT("default stamina"), FMath::RoundToInt(Attributes->GetStamina()), 100);
+	TestEqual(TEXT("default tool tier"), FMath::RoundToInt(Attributes->GetToolTier()), 0);
+	float OverStamina = 150.0f;
+	Attributes->PreAttributeChange(UFarmAttributeSet::GetStaminaAttribute(), OverStamina);
+	TestEqual(TEXT("stamina clamps to max"), FMath::RoundToInt(OverStamina), 100);
+	float OverTier = 5.0f;
+	Attributes->PreAttributeChange(UFarmAttributeSet::GetToolTierAttribute(), OverTier);
+	TestEqual(TEXT("tool tier clamps to 2"), FMath::RoundToInt(OverTier), 2);
 	float OverMax = 150.0f;
 	Attributes->PreAttributeChange(UFarmAttributeSet::GetHealthAttribute(), OverMax);
 	TestEqual(TEXT("health clamps to max"), FMath::RoundToInt(OverMax), 100);

@@ -17,6 +17,8 @@
 #include "FarmPet.h"
 #include "FarmRideable.h"
 #include "FarmMeleeAbility.h"
+#include "FarmGatherAbility.h"
+#include "FarmResourceNode.h"
 #include "AbilitySystemComponent.h"
 #include "FarmLadder.h"
 #include "EngineUtils.h"
@@ -498,23 +500,29 @@ void AFarmPlayerController::Interact()
 
 void AFarmPlayerController::Attack()
 {
-	if (AttackCooldown > 0.f) return;
-
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
-	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
-	if (!Farmer || !GM || !Farmer->GetStats()) return;
-
-	const float Now = GetWorld()->GetTimeSeconds();
-	if (!Farmer->GetStats()->TryConsumeAction(TEXT("melee"), Now, 0.45f, 8.f))
-	{
-		ShowToast(Farmer->GetStats()->GetActionCooldownRemaining(TEXT("melee"), Now) > 0.f ? TEXT("Attack not ready") : TEXT("Too tired to attack"));
-		return;
-	}
-	AttackCooldown = 0.45f;
+	if (!Farmer) return;
 
 	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
 	{
-		AbilitySystem->TryActivateAbilityByClass(UFarmMeleeAbility::StaticClass());
+		if (!AbilitySystem->TryActivateAbilityByClass(UFarmMeleeAbility::StaticClass()))
+		{
+			ShowToast(Farmer->GetStamina() < 8.f ? TEXT("Too tired to attack") : TEXT("Attack not ready"));
+		}
+	}
+}
+
+void AFarmPlayerController::TryGatherNode(AFarmResourceNode* Node)
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !Node) return;
+
+	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
+	{
+		if (!AbilitySystem->TryActivateAbilityByClass(UFarmGatherAbility::StaticClass()))
+		{
+			ShowToast(Farmer->GetStamina() < 4.f ? TEXT("Too tired to gather") : TEXT("Too fast"));
+		}
 	}
 }
 
@@ -970,7 +978,7 @@ void AFarmPlayerController::EatFood()
 		{
 			Inventory->RemoveItem(Food.Id, 1);
 			Farmer->Heal(Food.Heal);
-			if (Farmer->GetStats()) Farmer->GetStats()->Feed(25.f);
+			Farmer->RestoreHunger(25);
 			FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"), 0.8f);
 			ShowToast(FString::Printf(TEXT("Ate %s (+%d HP)"), *FarmItems::LabelOf(Food.Id), Food.Heal));
 			return;
@@ -1079,6 +1087,27 @@ void AFarmPlayerController::DebugDamage(int32 Amount)
 void AFarmPlayerController::DebugAttack()
 {
 	Attack();
+}
+
+void AFarmPlayerController::DebugGather()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !GetWorld()) return;
+	AFarmResourceNode* Best = nullptr;
+	float BestDist = TNumericLimits<float>::Max();
+	for (TActorIterator<AFarmResourceNode> It(GetWorld()); It; ++It)
+	{
+		if (It->GetRemaining() <= 0) continue;
+		const float Dist = FVector::Dist2D(It->GetActorLocation(), Farmer->GetActorLocation());
+		if (Dist >= BestDist) continue;
+		Best = *It;
+		BestDist = Dist;
+	}
+	if (Best)
+	{
+		Farmer->SetActorLocation(Best->GetActorLocation() + FVector(150.f, 0.f, 0.f));
+		TryGatherNode(Best);
+	}
 }
 
 void AFarmPlayerController::DebugHeal(int32 Amount)

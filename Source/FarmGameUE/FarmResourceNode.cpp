@@ -113,10 +113,20 @@ FString AFarmResourceNode::GetPrompt(const AFarmPlayerController* PC) const
 void AFarmResourceNode::Interact(AFarmCharacter* Character)
 {
 	if (!Character || Remaining <= 0) return;
+	if (AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>())
+	{
+		PC->TryGatherNode(this);
+		return;
+	}
+	Harvest(Character);
+}
+
+int32 AFarmResourceNode::Harvest(AFarmCharacter* Character)
+{
+	if (!Character || Remaining <= 0) return 0;
 	UFarmInventoryComponent* Inventory = Character->GetInventory();
 	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
-	if (!Inventory) return;
-	if (PC && !PC->ConsumeGatherAction()) return;
+	if (!Inventory) return 0;
 
 	Remaining--;
 	FName Yield = TEXT("wood");
@@ -127,7 +137,7 @@ void AFarmResourceNode::Interact(AFarmCharacter* Character)
 	const bool bIsPickaxe = EquippedName.Contains(TEXT("pickaxe"));
 	const bool bIsAxe = !bIsPickaxe && EquippedName.Contains(TEXT("axe"));
 	const bool bWrongTool = (Type == EResourceType::Tree) ? bIsPickaxe : bIsAxe;
-	const int32 Tier = bWrongTool ? 0 : FarmLogic::ToolTier(Inventory->EquippedTool);
+	const int32 Tier = bWrongTool ? 0 : Character->GetToolTier();
 	const int32 Amount = FarmLogic::GatherYield(Tier);
 	Inventory->AddItem(Yield, Amount);
 	UE_LOG(LogTemp, Log, TEXT("FarmGame: gathered %s x%d (%d left)"), *Yield.ToString(), Amount, Remaining);
@@ -139,6 +149,7 @@ void AFarmResourceNode::Interact(AFarmCharacter* Character)
 	{
 		SetActorHiddenInGame(true);
 	}
+	return Amount;
 }
 
 void AFarmResourceNode::Regrow()

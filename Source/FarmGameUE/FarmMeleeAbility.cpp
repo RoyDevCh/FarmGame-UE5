@@ -6,11 +6,14 @@
 #include "FarmGameMode.h"
 #include "FarmPlayerController.h"
 #include "FarmAudio.h"
+#include "FarmGameplayEffects.h"
 
 UFarmMeleeAbility::UFarmMeleeAbility()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
+	CostGameplayEffectClass = UFarmMeleeCostEffect::StaticClass();
+	CooldownGameplayEffectClass = UFarmMeleeCooldownEffect::StaticClass();
 }
 
 void UFarmMeleeAbility::ActivateAbility(
@@ -20,6 +23,12 @@ void UFarmMeleeAbility::ActivateAbility(
 	const FGameplayEventData* TriggerEventData)
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
+
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
 
 	AFarmCharacter* Farmer = ActorInfo ? Cast<AFarmCharacter>(ActorInfo->AvatarActor.Get()) : nullptr;
 	AFarmGameMode* GM = Farmer && Farmer->GetWorld() ? Farmer->GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
