@@ -750,4 +750,59 @@ bool FFarmFishingRecipeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmStatsHealthTest, "FarmGame.Stats.HealthDamageHeal",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmStatsHealthTest::RunTest(const FString& Parameters)
+{
+	UFarmStatsComponent* Stats = NewObject<UFarmStatsComponent>();
+	TestNotNull(TEXT("stats created"), Stats);
+	Stats->SetHealth(Stats->GetMaxHealth());
+	TestEqual(TEXT("full health"), Stats->GetHealth(), 100);
+	TestEqual(TEXT("damage dealt"), Stats->ApplyDamage(30), 30);
+	TestEqual(TEXT("health after damage"), Stats->GetHealth(), 70);
+	TestEqual(TEXT("healed"), Stats->Heal(10), 10);
+	TestEqual(TEXT("health after heal"), Stats->GetHealth(), 80);
+	Stats->ApplyDamage(999);
+	TestEqual(TEXT("clamped at zero"), Stats->GetHealth(), 0);
+	TestTrue(TEXT("is dead"), Stats->IsDead());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmStatsModifierTest, "FarmGame.Stats.Modifiers",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmStatsModifierTest::RunTest(const FString& Parameters)
+{
+	UFarmStatsComponent* Stats = NewObject<UFarmStatsComponent>();
+	Stats->SetHealth(100);
+	Stats->AddModifier(EFarmStat::MaxHealth, 20.f, -1.f);
+	TestEqual(TEXT("flat max health"), Stats->GetMaxHealth(), 120);
+	Stats->AddModifier(EFarmStat::MaxHealth, 0.5f, -1.f, true);
+	TestEqual(TEXT("percent max health"), Stats->GetMaxHealth(), 170);
+	Stats->AddModifier(EFarmStat::MeleeDamage, 6.f, -1.f);
+	TestEqual(TEXT("melee bonus"), FMath::RoundToInt(Stats->GetModifierBonus(EFarmStat::MeleeDamage)), 6);
+	Stats->AddModifier(EFarmStat::MeleeDamage, 2.f, 1.f);
+	TestEqual(TEXT("timed bonus active"), FMath::RoundToInt(Stats->GetModifierBonus(EFarmStat::MeleeDamage)), 8);
+	Stats->Modifiers.Last().Remaining = 0.f;
+	TestEqual(TEXT("expired modifier pruned"), Stats->PruneModifiers(), 1);
+	TestEqual(TEXT("timed modifier expired"), FMath::RoundToInt(Stats->GetModifierBonus(EFarmStat::MeleeDamage)), 6);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmActionGateTest, "FarmGame.Stats.ActionCooldownAndStamina",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmActionGateTest::RunTest(const FString& Parameters)
+{
+	UFarmStatsComponent* Stats = NewObject<UFarmStatsComponent>();
+	TestTrue(TEXT("first action"), Stats->TryConsumeAction(TEXT("melee"), 10.f, 0.5f, 8.f));
+	TestFalse(TEXT("cooldown blocks"), Stats->TryConsumeAction(TEXT("melee"), 10.2f, 0.5f, 8.f));
+	TestTrue(TEXT("ready after cooldown"), Stats->TryConsumeAction(TEXT("melee"), 10.6f, 0.5f, 8.f));
+	Stats->Stamina = 3.f;
+	TestFalse(TEXT("stamina blocks"), Stats->TryConsumeAction(TEXT("gather"), 20.f, 0.3f, 4.f));
+	TestEqual(TEXT("stamina unchanged on failure"), Stats->Stamina, 3.f);
+	return true;
+}
+
 #endif

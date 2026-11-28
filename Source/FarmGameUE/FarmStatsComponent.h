@@ -61,7 +61,31 @@ namespace FarmStatsLogic
 	}
 }
 
-/** Player stamina, hunger, XP and level. Ticks passively on the owning pawn. */
+/** Attributes that modifiers can change. */
+UENUM(BlueprintType)
+enum class EFarmStat : uint8
+{
+	MaxHealth,
+	MeleeDamage
+};
+
+/** Timed flat/percent modifier applied to one attribute. */
+USTRUCT(BlueprintType)
+struct FStatModifier
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) EFarmStat Stat = EFarmStat::MaxHealth;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Value = 0.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Remaining = 0.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bPercent = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Source = NAME_None;
+};
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnFarmHealthChanged, int32 /*NewHealth*/, int32 /*MaxHealth*/);
+DECLARE_MULTICAST_DELEGATE(FOnFarmDied);
+
+/** Player HP, stamina, hunger, XP and level. Ticks passively on the owning pawn. */
 UCLASS(ClassGroup = (Farm), meta = (BlueprintSpawnableComponent))
 class FARMGAMEUE_API UFarmStatsComponent : public UActorComponent
 {
@@ -78,6 +102,38 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") float MaxHunger = 100.0f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") int32 XP = 0;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") int32 Level = 1;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") int32 Health = 100;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") int32 BaseMaxHealth = 100;
+
+	/** Fired whenever HP changes (damage, heal, load, respawn). */
+	FOnFarmHealthChanged OnHealthChanged;
+	/** Fired once when HP reaches zero. */
+	FOnFarmDied OnDied;
+
+	/** Timed modifiers (buffs/debuffs). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") TArray<FStatModifier> Modifiers;
+
+	/** Applies damage, clamps at zero, fires OnDied once. Returns the damage actually dealt. */
+	int32 ApplyDamage(int32 Amount);
+	/** Heals, clamped to max. Returns the amount actually restored. */
+	int32 Heal(int32 Amount);
+	/** Direct set (save load, respawn). */
+	void SetHealth(int32 InHealth);
+	int32 GetHealth() const { return Health; }
+	int32 GetMaxHealth() const;
+	bool IsDead() const { return Health <= 0; }
+
+	/** Adds a timed modifier; Remaining <= 0 means it never expires. */
+	void AddModifier(EFarmStat Stat, float Value, float Duration, bool bPercent = false, FName Source = NAME_None);
+	/** Sum of active modifiers for a stat (flat + percent of base). */
+	float GetModifierBonus(EFarmStat Stat) const;
+	/** Drops expired modifiers and returns how many were removed. */
+	int32 PruneModifiers();
+
+	/** Action gate: false when the action is cooling down or stamina is insufficient. */
+	bool TryConsumeAction(FName ActionId, float Now, float Cooldown, float StaminaCost);
+	/** Seconds until the action is ready (0 when ready). */
+	float GetActionCooldownRemaining(FName ActionId, float Now) const;
 
 	/** Adds XP and recomputes Level from the total, so out-of-order grants are safe. */
 	UFUNCTION(BlueprintCallable, Category = "Farm") void AddXP(int32 Amount);
@@ -106,4 +162,7 @@ public:
 
 	/** Back to full stats, level 1, zero XP. */
 	void ResetForNewGame();
+
+private:
+	TMap<FName, float> ActionReadyTimes;
 };

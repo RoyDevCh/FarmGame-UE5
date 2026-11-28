@@ -116,6 +116,7 @@ void AFarmResourceNode::Interact(AFarmCharacter* Character)
 	UFarmInventoryComponent* Inventory = Character->GetInventory();
 	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
 	if (!Inventory) return;
+	if (PC && !PC->ConsumeGatherAction()) return;
 
 	Remaining--;
 	FName Yield = TEXT("wood");

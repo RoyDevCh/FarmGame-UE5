@@ -30,11 +30,11 @@ public:
 	void PlayAttackAnim();
 	void UpdateToolVisual();
 	virtual void Tick(float DeltaSeconds) override;
-	void SetHealth(int32 InHealth) { Health = FMath::Clamp(InHealth, 0, MaxHealth); }
+	void SetHealth(int32 InHealth);
 	void Respawn();
-	int32 GetHealth() const { return Health; }
-	int32 GetMaxHealth() const { return MaxHealth; }
-	bool IsDead() const { return Health <= 0; }
+	int32 GetHealth() const;
+	int32 GetMaxHealth() const;
+	bool IsDead() const;
 
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "Farm") USpringArmComponent* SpringArm;
@@ -44,8 +44,6 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmInventoryComponent* Inventory;
 	UPROPERTY(VisibleAnywhere, Category = "Farm") UFarmStatsComponent* Stats;
 
-	UPROPERTY(VisibleAnywhere, Category = "Farm") int32 Health = 100;
-	UPROPERTY(VisibleAnywhere, Category = "Farm") int32 MaxHealth = 100;
 	FVector HomeLocation = FVector::ZeroVector;
 	UPROPERTY() class UAnimSequence* IdleAnim = nullptr;
 	UPROPERTY() class UAnimSequence* RunAnim = nullptr;

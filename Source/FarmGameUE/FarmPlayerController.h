@@ -49,6 +49,8 @@ public:
 	void ToggleInventory();
 	void EatFood();
 	void CycleEquipment();
+	/** Action gate used by gathering: stamina + short cooldown. */
+	bool ConsumeGatherAction();
 	bool IsInventoryOpen() const { return bInventoryOpen; }
 	bool IsSlateInventoryActive() const { return InventoryWidget.IsValid(); }
 

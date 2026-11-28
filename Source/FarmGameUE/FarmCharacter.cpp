@@ -59,7 +59,7 @@ void AFarmCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	HomeLocation = GetActorLocation();
-	Health = MaxHealth;
+	if (Stats) Stats->SetHealth(Stats->GetMaxHealth());
 
 	if (USkeletalMeshComponent* Skel = GetMesh())
 	{
@@ -170,8 +170,29 @@ void AFarmCharacter::Tick(float DeltaSeconds)
 
 void AFarmCharacter::Heal(int32 Amount)
 {
-	Health = FMath::Clamp(Health + Amount, 0, MaxHealth);
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: healed %d -> HP %d"), Amount, Health);
+	if (!Stats) return;
+	const int32 Restored = Stats->Heal(Amount);
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: healed %d -> HP %d"), Restored, Stats->GetHealth());
+}
+
+void AFarmCharacter::SetHealth(int32 InHealth)
+{
+	if (Stats) Stats->SetHealth(InHealth);
+}
+
+int32 AFarmCharacter::GetHealth() const
+{
+	return Stats ? Stats->GetHealth() : 0;
+}
+
+int32 AFarmCharacter::GetMaxHealth() const
+{
+	return Stats ? Stats->GetMaxHealth() : 1;
+}
+
+bool AFarmCharacter::IsDead() const
+{
+	return Stats ? Stats->IsDead() : true;
 }
 
 void AFarmCharacter::PlayAttackAnim()
@@ -186,11 +207,11 @@ void AFarmCharacter::PlayAttackAnim()
 
 void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 {
-	if (Amount <= 0 || IsDead()) return;
-	Health = FMath::Max(0, Health - Amount);
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: damage %d from %s at distance %.0f -> HP %d"), Amount,
-		*GetNameSafe(Source), Source ? FVector::Dist2D(Source->GetActorLocation(), GetActorLocation()) : -1.f, Health);
-	if (Health <= 0)
+	if (!Stats || Amount <= 0 || IsDead()) return;
+	const int32 Dealt = Stats->ApplyDamage(Amount);
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: damage %d from %s at distance %.0f -> HP %d"), Dealt,
+		*GetNameSafe(Source), Source ? FVector::Dist2D(Source->GetActorLocation(), GetActorLocation()) : -1.f, GetHealth());
+	if (IsDead())
 	{
 		Respawn();
 	}
@@ -199,7 +220,7 @@ void AFarmCharacter::ApplyDamage(int32 Amount, AActor* Source)
 void AFarmCharacter::Respawn()
 {
 	SetActorLocation(HomeLocation);
-	Health = MaxHealth;
+	if (Stats) Stats->SetHealth(Stats->GetMaxHealth());
 	if (AFarmPlayerController* PC = GetController<AFarmPlayerController>())
 	{
 		PC->ShowToast(TEXT("You passed out... back at the farm"));

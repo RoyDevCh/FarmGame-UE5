@@ -497,11 +497,18 @@ void AFarmPlayerController::Interact()
 void AFarmPlayerController::Attack()
 {
 	if (AttackCooldown > 0.f) return;
-	AttackCooldown = 0.45f;
 
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
 	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
-	if (!Farmer || !GM) return;
+	if (!Farmer || !GM || !Farmer->GetStats()) return;
+
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (!Farmer->GetStats()->TryConsumeAction(TEXT("melee"), Now, 0.45f, 8.f))
+	{
+		ShowToast(Farmer->GetStats()->GetActionCooldownRemaining(TEXT("melee"), Now) > 0.f ? TEXT("Attack not ready") : TEXT("Too tired to attack"));
+		return;
+	}
+	AttackCooldown = 0.45f;
 
 	const FVector Origin = Farmer->GetActorLocation();
 	const FVector Forward = Farmer->GetActorForwardVector().GetSafeNormal2D();
@@ -521,7 +528,8 @@ void AFarmPlayerController::Attack()
 	Farmer->PlayAttackAnim();
 	if (Best)
 	{
-		Best->ApplyDamage(34, Farmer);
+		const int32 Damage = 34 + FMath::RoundToInt(Farmer->GetStats()->GetModifierBonus(EFarmStat::MeleeDamage));
+		Best->ApplyDamage(Damage, Farmer);
 	}
 }
 
@@ -922,6 +930,19 @@ void AFarmPlayerController::StorageWithdrawAll()
 	const int32 Moved = Farmer->GetInventory()->WithdrawResources(OpenChest->GetStorageMutable());
 	ShowToast(Moved > 0 ? FString::Printf(TEXT("Took out %d resources"), Moved) : TEXT("Storage is empty"));
 	if (StorageWidget.IsValid()) StorageWidget->Refresh();
+}
+
+bool AFarmPlayerController::ConsumeGatherAction()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !Farmer->GetStats() || !GetWorld()) return false;
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (!Farmer->GetStats()->TryConsumeAction(TEXT("gather"), Now, 0.35f, 4.f))
+	{
+		ShowToast(Farmer->GetStats()->GetActionCooldownRemaining(TEXT("gather"), Now) > 0.f ? TEXT("Too fast") : TEXT("Too tired to gather"));
+		return false;
+	}
+	return true;
 }
 
 void AFarmPlayerController::CycleEquipment()
