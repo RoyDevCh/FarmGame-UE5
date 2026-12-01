@@ -13,6 +13,8 @@ class SFarmShopWidget;
 class SFarmSettingsWidget;
 class SFarmStorageWidget;
 class SFarmEquipWidget;
+class UFarmUIModel;
+class UFarmUIModel;
 class AFarmBuilding;
 
 UCLASS()
@@ -31,6 +33,8 @@ public:
 	FName GetSelectedCropId() const;
 	FString GetSelectedCropLabel() const;
 	FString GetPromptText() const;
+	/** Lazily created view model that Slate panels subscribe to. */
+	UFarmUIModel* GetUIModel();
 
 	void ShowToast(const FString& Text);
 	const FString& GetToastText() const { return ToastText; }
@@ -136,6 +140,7 @@ protected:
 	TSharedPtr<SFarmSettingsWidget> SettingsWidget;
 	TSharedPtr<SFarmStorageWidget> StorageWidget;
 	TSharedPtr<SFarmEquipWidget> EquipWidget;
+	UPROPERTY() UFarmUIModel* UIModel = nullptr;
 	TWeakObjectPtr<AFarmBuilding> OpenChest;
 	bool bStorageOpen = false;
 	bool bSettingsFromMenu = false;

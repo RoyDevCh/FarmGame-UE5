@@ -3,6 +3,7 @@
 #include "FarmInventoryComponent.h"
 #include "FarmItems.h"
 #include "FarmPlayerController.h"
+#include "FarmUIModel.h"
 
 #include "InputCoreTypes.h"
 #include "Styling/CoreStyle.h"
@@ -67,6 +68,22 @@ void SFarmEquipWidget::Construct(const FArguments& InArgs)
 	];
 
 	Refresh();
+	if (AFarmPlayerController* PC = PlayerController.Get())
+	{
+		Model = PC->GetUIModel();
+		if (Model.IsValid())
+		{
+			InventoryHandle = Model->OnInventoryChanged.AddSP(this, &SFarmEquipWidget::Refresh);
+		}
+	}
+}
+
+SFarmEquipWidget::~SFarmEquipWidget()
+{
+	if (Model.IsValid())
+	{
+		Model->OnInventoryChanged.Remove(InventoryHandle);
+	}
 }
 
 void SFarmEquipWidget::Refresh()

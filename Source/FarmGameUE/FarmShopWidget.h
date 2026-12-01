@@ -4,6 +4,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class AFarmPlayerController;
+class UFarmUIModel;
 class SVerticalBox;
 class STextBlock;
 
@@ -16,6 +17,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual ~SFarmShopWidget() override;
 	void Refresh();
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -23,6 +25,8 @@ public:
 
 private:
 	TWeakObjectPtr<AFarmPlayerController> PlayerController;
+	TWeakObjectPtr<UFarmUIModel> Model;
+	FDelegateHandle InventoryHandle;
 	TSharedPtr<SVerticalBox> Rows;
 	TSharedPtr<STextBlock> GoldText;
 };

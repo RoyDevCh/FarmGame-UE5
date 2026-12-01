@@ -304,7 +304,9 @@ void AFarmGameMode::NotifyProduced(FName ItemId, int32 Amount)
 	FQuestState& Quest = Quests[ActiveQuestIndex];
 	if (Quest.ItemId != ItemId) return;
 
-	if (FarmQuests::Advance(Quest, Amount))
+	const bool bCompleted = FarmQuests::Advance(Quest, Amount);
+	OnQuestsChanged.Broadcast();
+	if (bCompleted)
 	{
 		if (UWorld* World = GetWorld())
 		{
@@ -786,6 +788,7 @@ bool AFarmGameMode::LoadGame(AFarmCharacter* Character)
 		Quests = Save->Quests;
 		ActiveQuestIndex = FMath::Clamp(Save->ActiveQuestIndex, 0, Quests.Num());
 	}
+	OnQuestsChanged.Broadcast();
 	}
 	for (const FPlotSaveData& Data : Save->Plots)
 	{

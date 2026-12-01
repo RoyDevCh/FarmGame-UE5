@@ -6,6 +6,7 @@
 #include "FarmPlayerController.h"
 #include "FarmRecipes.h"
 #include "FarmIcon.h"
+#include "FarmUIModel.h"
 
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBorder.h"
@@ -52,7 +53,24 @@ void SFarmInventoryWidget::Construct(const FArguments& InArgs)
 		]
 	];
 
+	if (AFarmPlayerController* PC = PlayerController.Get())
+	{
+		Model = PC->GetUIModel();
+		if (Model.IsValid())
+		{
+			InventoryHandle = Model->OnInventoryChanged.AddSP(this, &SFarmInventoryWidget::Refresh);
+		}
+	}
+
 	Refresh();
+}
+
+SFarmInventoryWidget::~SFarmInventoryWidget()
+{
+	if (Model.IsValid())
+	{
+		Model->OnInventoryChanged.Remove(InventoryHandle);
+	}
 }
 
 void SFarmInventoryWidget::Refresh()

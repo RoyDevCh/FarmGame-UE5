@@ -4,6 +4,7 @@
 #include "FarmInventoryComponent.h"
 #include "FarmItems.h"
 #include "FarmPlayerController.h"
+#include "FarmUIModel.h"
 
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBorder.h"
@@ -75,6 +76,23 @@ void SFarmStorageWidget::Construct(const FArguments& InArgs)
 			]
 		]
 	];
+
+	if (AFarmPlayerController* PC = PlayerController.Get())
+	{
+		Model = PC->GetUIModel();
+		if (Model.IsValid())
+		{
+			InventoryHandle = Model->OnInventoryChanged.AddSP(this, &SFarmStorageWidget::Refresh);
+		}
+	}
+}
+
+SFarmStorageWidget::~SFarmStorageWidget()
+{
+	if (Model.IsValid())
+	{
+		Model->OnInventoryChanged.Remove(InventoryHandle);
+	}
 }
 
 void SFarmStorageWidget::Refresh()

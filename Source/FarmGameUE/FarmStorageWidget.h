@@ -5,6 +5,7 @@
 
 class AFarmPlayerController;
 class AFarmBuilding;
+class UFarmUIModel;
 class SVerticalBox;
 class STextBlock;
 
@@ -17,6 +18,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual ~SFarmStorageWidget() override;
 	void SetChest(AFarmBuilding* InChest) { Chest = InChest; }
 	void Refresh();
 
@@ -25,6 +27,8 @@ public:
 
 private:
 	TWeakObjectPtr<AFarmPlayerController> PlayerController;
+	TWeakObjectPtr<UFarmUIModel> Model;
+	FDelegateHandle InventoryHandle;
 	TWeakObjectPtr<AFarmBuilding> Chest;
 	TSharedPtr<SVerticalBox> Rows;
 	TSharedPtr<STextBlock> Summary;

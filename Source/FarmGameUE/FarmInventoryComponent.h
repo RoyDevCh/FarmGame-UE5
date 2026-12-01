@@ -6,6 +6,8 @@
 #include "FarmRecipes.h"
 #include "FarmInventoryComponent.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnFarmInventoryChanged);
+
 /** Money and a unified item bag (seeds, produce, resources, animal products). */
 UCLASS(ClassGroup = (Farm), meta = (BlueprintSpawnableComponent))
 class FARMGAMEUE_API UFarmInventoryComponent : public UActorComponent
@@ -18,13 +20,16 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") int32 Gold = 20;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") TMap<FName, int32> Items;
 
+	/** Fired after gold, items or the equipped tool change. */
+	FOnFarmInventoryChanged OnInventoryChanged;
+
 	UFUNCTION(BlueprintPure, Category = "Farm") int32 GetCount(FName ItemId) const;
 	UFUNCTION(BlueprintCallable, Category = "Farm") void AddItem(FName ItemId, int32 Amount);
 	UFUNCTION(BlueprintCallable, Category = "Farm") bool RemoveItem(FName ItemId, int32 Amount = 1);
 
 	/** Currently equipped tool item id (axe / pickaxe / steel variants). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farm") FName EquippedTool;
-	UFUNCTION(BlueprintCallable, Category = "Farm") void SetEquippedTool(FName ItemId) { EquippedTool = ItemId; }
+	UFUNCTION(BlueprintCallable, Category = "Farm") void SetEquippedTool(FName ItemId);
 
 	UFUNCTION(BlueprintPure, Category = "Farm") bool CanAfford(int32 Cost) const { return Gold >= Cost; }
 	UFUNCTION(BlueprintCallable, Category = "Farm") bool SpendGold(int32 Cost);

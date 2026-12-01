@@ -13,6 +13,7 @@ void UFarmInventoryComponent::ResetForNewGame()
 	Items.Add(TEXT("corn_seed"), 1);
 	Items.Add(TEXT("wood"), 6);
 	Items.Add(TEXT("hay"), 1);
+	OnInventoryChanged.Broadcast();
 }
 
 int32 UFarmInventoryComponent::GetCount(FName ItemId) const
@@ -25,6 +26,7 @@ void UFarmInventoryComponent::AddItem(FName ItemId, int32 Amount)
 {
 	if (ItemId.IsNone() || Amount <= 0) return;
 	Items.FindOrAdd(ItemId) += Amount;
+	OnInventoryChanged.Broadcast();
 }
 
 bool UFarmInventoryComponent::RemoveItem(FName ItemId, int32 Amount)
@@ -34,6 +36,7 @@ bool UFarmInventoryComponent::RemoveItem(FName ItemId, int32 Amount)
 	if (!Count || *Count < Amount) return false;
 	*Count -= Amount;
 	if (*Count <= 0) Items.Remove(ItemId);
+	OnInventoryChanged.Broadcast();
 	return true;
 }
 
@@ -41,12 +44,17 @@ bool UFarmInventoryComponent::SpendGold(int32 Cost)
 {
 	if (Cost < 0 || Gold < Cost) return false;
 	Gold -= Cost;
+	OnInventoryChanged.Broadcast();
 	return true;
 }
 
 void UFarmInventoryComponent::AddGold(int32 Amount)
 {
-	if (Amount > 0) Gold += Amount;
+	if (Amount > 0)
+	{
+		Gold += Amount;
+		OnInventoryChanged.Broadcast();
+	}
 }
 
 bool UFarmInventoryComponent::BuyItem(FName ItemId, int32 Amount)
@@ -128,6 +136,7 @@ int32 UFarmInventoryComponent::DepositResources(TMap<FName, int32>& Storage)
 	{
 		Items.Remove(Id);
 	}
+	if (Total > 0) OnInventoryChanged.Broadcast();
 	return Total;
 }
 
@@ -140,7 +149,15 @@ int32 UFarmInventoryComponent::WithdrawResources(TMap<FName, int32>& Storage)
 		Total += Pair.Value;
 	}
 	Storage.Reset();
+	if (Total > 0) OnInventoryChanged.Broadcast();
 	return Total;
+}
+
+void UFarmInventoryComponent::SetEquippedTool(FName ItemId)
+{
+	if (EquippedTool == ItemId) return;
+	EquippedTool = ItemId;
+	OnInventoryChanged.Broadcast();
 }
 
 int32 UFarmInventoryComponent::GetSellableCount() const

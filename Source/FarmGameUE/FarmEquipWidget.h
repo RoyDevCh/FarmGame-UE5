@@ -6,6 +6,7 @@
 
 class AFarmPlayerController;
 class UFarmInventoryComponent;
+class UFarmUIModel;
 class SVerticalBox;
 class STextBlock;
 
@@ -66,6 +67,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual ~SFarmEquipWidget() override;
 
 	/** Rebuilds the tool rows from the current inventory. Call it after inventory changes. */
 	void Refresh();
@@ -81,6 +83,8 @@ private:
 	void UpdateEquippedHighlight();
 
 	TWeakObjectPtr<AFarmPlayerController> PlayerController;
+	TWeakObjectPtr<UFarmUIModel> Model;
+	FDelegateHandle InventoryHandle;
 	TWeakObjectPtr<UFarmInventoryComponent> Inventory;
 	TSharedPtr<SVerticalBox> Rows;
 

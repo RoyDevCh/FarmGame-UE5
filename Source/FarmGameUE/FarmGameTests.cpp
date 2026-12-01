@@ -834,4 +834,22 @@ bool FFarmGasAttributeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmInventoryDelegateTest, "FarmGame.Inventory.ChangeDelegate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmInventoryDelegateTest::RunTest(const FString& Parameters)
+{
+	UFarmInventoryComponent* Inventory = NewObject<UFarmInventoryComponent>();
+	TestNotNull(TEXT("inventory"), Inventory);
+	int32 Changes = 0;
+	Inventory->OnInventoryChanged.AddLambda([&Changes]() { ++Changes; });
+	Inventory->ResetForNewGame();
+	Inventory->AddItem(TEXT("apple"), 1);
+	Inventory->RemoveItem(TEXT("apple"), 1);
+	Inventory->SpendGold(1);
+	Inventory->AddGold(1);
+	TestTrue(TEXT("delegate fired for every mutation"), Changes >= 5);
+	return true;
+}
+
 #endif

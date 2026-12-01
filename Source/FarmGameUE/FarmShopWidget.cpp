@@ -10,6 +10,8 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Images/SImage.h"
 #include "FarmIcon.h"
+#include "FarmUIModel.h"
+#include "FarmPlayerController.h"
 #include "Widgets/Input/SButton.h"
 #include "Styling/CoreStyle.h"
 
@@ -69,6 +71,23 @@ void SFarmShopWidget::Construct(const FArguments& InArgs)
 			]
 		]
 	];
+
+	if (AFarmPlayerController* PC = PlayerController.Get())
+	{
+		Model = PC->GetUIModel();
+		if (Model.IsValid())
+		{
+			InventoryHandle = Model->OnInventoryChanged.AddSP(this, &SFarmShopWidget::Refresh);
+		}
+	}
+}
+
+SFarmShopWidget::~SFarmShopWidget()
+{
+	if (Model.IsValid())
+	{
+		Model->OnInventoryChanged.Remove(InventoryHandle);
+	}
 }
 
 void SFarmShopWidget::Refresh()

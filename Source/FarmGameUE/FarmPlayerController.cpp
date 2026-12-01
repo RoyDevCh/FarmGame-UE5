@@ -26,6 +26,7 @@
 #include "FarmStorageWidget.h"
 #include "FarmStatsComponent.h"
 #include "FarmEquipWidget.h"
+#include "FarmUIModel.h"
 #include "FarmBuilding.h"
 #include "GameFramework/GameUserSettings.h"
 #include "AudioDevice.h"
@@ -46,8 +47,27 @@ AFarmPlayerController::AFarmPlayerController()
 	PrimaryActorTick.bCanEverTick = true;
 }
 
+UFarmUIModel* AFarmPlayerController::GetUIModel()
+{
+	if (!UIModel)
+	{
+		UIModel = NewObject<UFarmUIModel>(this);
+		UIModel->Init(this);
+	}
+	else if (!UIModel->GetCharacter() && GetPawn())
+	{
+		UIModel->Init(this);
+	}
+	return UIModel;
+}
+
 void AFarmPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UIModel)
+	{
+		UIModel->Shutdown();
+		UIModel = nullptr;
+	}
 	if (GEngine && GEngine->GameViewport)
 	{
 		TSharedPtr<SWidget> Widgets[] = { InventoryWidget, MenuWidget, ShopWidget, SettingsWidget };

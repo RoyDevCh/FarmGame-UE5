@@ -17,6 +17,8 @@ class AFarmPortal;
 class AFarmShop;
 class UFarmInventoryComponent;
 
+DECLARE_MULTICAST_DELEGATE(FOnFarmQuestsChanged);
+
 /** Owns the farm world, crop catalog, day cycle and save/load. */
 UCLASS()
 class FARMGAMEUE_API AFarmGameMode : public AGameModeBase
@@ -44,6 +46,8 @@ public:
 	void NotifyProduced(FName ItemId, int32 Amount);
 	const TArray<FQuestState>& GetQuests() const { return Quests; }
 	int32 GetActiveQuestIndex() const { return ActiveQuestIndex; }
+	/** Fired when quest progress or the active objective changes. */
+	FOnFarmQuestsChanged OnQuestsChanged;
 
 	/** Starts the simulation (leaves the main menu). */
 	void StartGame();
