@@ -38,6 +38,11 @@ public:
 	FOnFarmUIChanged OnInventoryChanged;
 	FOnFarmUIChanged OnQuestsChanged;
 	FOnFarmUIChanged OnStatusChanged;
+	/** Fired when the interaction prompt changes. */
+	FOnFarmUIChanged OnPromptChanged;
+
+	const FString& GetPrompt() const { return CachedPrompt; }
+	void SetPrompt(const FString& InPrompt);
 
 private:
 	void HandleAttributeChanged(const FOnAttributeChangeData& Data);
@@ -50,6 +55,7 @@ private:
 	TWeakObjectPtr<UFarmInventoryComponent> Inventory;
 	TWeakObjectPtr<AFarmGameMode> GameMode;
 
+	FString CachedPrompt;
 	TArray<FDelegateHandle> AttributeHandles;
 	FDelegateHandle DeadTagHandle;
 	FDelegateHandle PoisonTagHandle;

@@ -2,6 +2,7 @@
 #include "AbilitySystemComponent.h"
 #include "FarmAttributeSet.h"
 #include "FarmGameplayEffects.h"
+#include "FarmUIModel.h"
 #include "FarmBuilding.h"
 #include "FarmCharacter.h"
 #include "FarmMinimap.h"
@@ -116,7 +117,8 @@ void AFarmHUD::DrawHUD()
 		DrawText(BuildLine, FLinearColor(0.6f, 1.f, 0.6f), (W - BW) * 0.5f, H - 210.f, Small, 1.15f);
 	}
 
-	const FString Prompt = PC->GetPromptText();
+	UFarmUIModel* UIModel = PC->GetUIModel();
+	const FString Prompt = UIModel ? UIModel->GetPrompt() : PC->GetPromptText();
 	if (!Prompt.IsEmpty() && !PC->IsCraftMenuOpen())
 	{
 		float TextW = 0.f, TextH = 0.f;

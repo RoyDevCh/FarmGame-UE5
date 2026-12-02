@@ -21,6 +21,7 @@ enum class EFarmFlowState : uint8
 {
 	StartMenu,
 	Playing,
+	Crafting,
 	Paused,
 	Shop,
 	Storage,
@@ -134,7 +135,7 @@ public:
 	void Craft5();
 
 	bool IsBuildMode() const { return BuildModeIndex >= 0; }
-	bool IsCraftMenuOpen() const { return bCraftMenuOpen; }
+	bool IsCraftMenuOpen() const { return FlowState == EFarmFlowState::Crafting; }
 	int32 GetBuildModeIndex() const { return BuildModeIndex; }
 	FString GetBuildLabel() const;
 	bool IsNearFurnace() const;
@@ -148,7 +149,6 @@ protected:
 	float ToastEndTime = 0.f;
 
 	int32 BuildModeIndex = -1;
-	bool bCraftMenuOpen = false;
 	TSharedPtr<SFarmInventoryWidget> InventoryWidget;
 	TSharedPtr<SFarmMenuWidget> MenuWidget;
 	TSharedPtr<SFarmShopWidget> ShopWidget;

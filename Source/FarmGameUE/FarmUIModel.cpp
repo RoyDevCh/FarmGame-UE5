@@ -103,3 +103,10 @@ void UFarmUIModel::HandleTagChanged(FGameplayTag Tag, int32 NewCount)
 {
 	OnStatusChanged.Broadcast();
 }
+
+void UFarmUIModel::SetPrompt(const FString& InPrompt)
+{
+	if (CachedPrompt == InPrompt) return;
+	CachedPrompt = InPrompt;
+	OnPromptChanged.Broadcast();
+}

@@ -18,7 +18,7 @@
   能力有 `GA_Melee`、`GA_Gather`、`GA_Farm`、`GA_Death`；伤害、治疗、消耗、冷却、状态（中毒/加速/磨刀）全部走 GameplayEffect；
   受击/采集/死亡通过 `IGameplayCueInterface` 播放音效与 Niagara。
 - **UI 层**：`UFarmUIModel` 订阅 ASC 属性、状态标签、背包与任务事件，Slate 面板订阅 ViewModel 刷新；
-  `EFarmFlowState`（StartMenu/Playing/Paused/Shop/Storage/Equip/Inventory/Settings）统一管理面板可见性、暂停、输入模式与鼠标指针。
+  `EFarmFlowState`（StartMenu/Playing/Crafting/Paused/Shop/Storage/Equip/Inventory/Settings）统一管理面板可见性、暂停、输入模式与鼠标指针；交互提示也由 ViewModel 推送。
 - **存档**：HP/体力/饥饿/工具等级/装备与世界状态写入 `UFarmSaveGame`，3 个槽位。
 
 ![Gameplay](Docs/screenshots/01_start.png)

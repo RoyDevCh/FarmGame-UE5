@@ -132,6 +132,8 @@ void AFarmPlayerController::BeginPlay()
 			}
 		}
 	}
+
+	GetUIModel();
 }
 
 void AFarmPlayerController::SetupInputComponent()
@@ -167,6 +169,10 @@ void AFarmPlayerController::Tick(float DeltaSeconds)
 	AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
 	UpdateTarget();
 	UpdateGhost();
+	if (UIModel)
+	{
+		UIModel->SetPrompt(GetPromptText());
+	}
 }
 
 void AFarmPlayerController::UpdateTarget()
@@ -651,17 +657,21 @@ void AFarmPlayerController::ToggleInventory()
 		SetFlowState(EFarmFlowState::Playing);
 		return;
 	}
-	bCraftMenuOpen = false;
 	SetFlowState(EFarmFlowState::Inventory);
 }
 
 void AFarmPlayerController::ToggleCraftMenu()
 {
-	bCraftMenuOpen = !bCraftMenuOpen;
-	if (bCraftMenuOpen && FlowState == EFarmFlowState::Inventory)
+	if (FlowState == EFarmFlowState::Crafting)
+	{
+		SetFlowState(EFarmFlowState::Playing);
+		return;
+	}
+	if (FlowState == EFarmFlowState::Inventory)
 	{
 		SetFlowState(EFarmFlowState::Playing);
 	}
+	SetFlowState(EFarmFlowState::Crafting);
 }
 
 const TArray<AFarmPlayerController::FShopEntry>& AFarmPlayerController::GetShopStock()
@@ -1009,7 +1019,7 @@ void AFarmPlayerController::SetFlowState(EFarmFlowState NewState)
 		break;
 	}
 
-	const bool bPlaying = NewState == EFarmFlowState::Playing;
+	const bool bPlaying = NewState == EFarmFlowState::Playing || NewState == EFarmFlowState::Crafting;
 	bShowMouseCursor = !bPlaying;
 	if (bPlaying)
 	{
@@ -1248,9 +1258,9 @@ void AFarmPlayerController::CancelMode()
 		break;
 	}
 
-	if (bCraftMenuOpen)
+	if (FlowState == EFarmFlowState::Crafting)
 	{
-		bCraftMenuOpen = false;
+		SetFlowState(EFarmFlowState::Playing);
 		return;
 	}
 	if (IsBuildMode())
