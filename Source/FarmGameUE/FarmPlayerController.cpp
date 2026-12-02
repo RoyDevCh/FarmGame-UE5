@@ -18,7 +18,7 @@
 #include "FarmRideable.h"
 #include "FarmMeleeAbility.h"
 #include "FarmGatherAbility.h"
-#include "FarmFarmAbility.h"
+#include "FarmActionAbility.h"
 #include "FarmGameplayTags.h"
 #include "FarmResourceNode.h"
 #include "AbilitySystemComponent.h"
@@ -471,13 +471,16 @@ void AFarmPlayerController::Interact()
 
 	if (AFarmPlot* Plot = Cast<AFarmPlot>(Target))
 	{
+		const EFarmPlotAction Action = Plot->GetAvailableAction();
+		const FGameplayTag EventTag = FarmFarmEventTag(Action);
+		if (!EventTag.IsValid()) return;
 		if (UAbilitySystemComponent* AbilitySystem = Farmer ? Farmer->GetAbilitySystemComponent() : nullptr)
 		{
 			FGameplayEventData Payload;
-			Payload.EventTag = TAG_Event_Interact.GetTag();
+			Payload.EventTag = EventTag;
 			Payload.Instigator = Farmer;
 			Payload.Target = Plot;
-			const int32 Activated = AbilitySystem->HandleGameplayEvent(TAG_Event_Interact.GetTag(), &Payload);
+			const int32 Activated = AbilitySystem->HandleGameplayEvent(EventTag, &Payload);
 			if (Activated <= 0)
 			{
 				ShowToast(TEXT("Too tired to work"));
@@ -1132,12 +1135,14 @@ void AFarmPlayerController::DebugFarm()
 	Farmer->SetActorLocation(Plot->GetActorLocation() + FVector(150.f, 0.f, 0.f));
 	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
 	{
+		const FGameplayTag EventTag = FarmFarmEventTag(Plot->GetAvailableAction());
+		if (!EventTag.IsValid()) return;
 		FGameplayEventData Payload;
-		Payload.EventTag = TAG_Event_Interact.GetTag();
+		Payload.EventTag = EventTag;
 		Payload.Instigator = Farmer;
 		Payload.Target = Plot;
-		const int32 Activated = AbilitySystem->HandleGameplayEvent(TAG_Event_Interact.GetTag(), &Payload);
-		UE_LOG(LogTemp, Log, TEXT("FarmGame: debug farm activated %d"), Activated);
+		const int32 Activated = AbilitySystem->HandleGameplayEvent(EventTag, &Payload);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: debug farm activated %d (action %d)"), Activated, static_cast<int32>(Plot->GetAvailableAction()));
 	}
 }
 

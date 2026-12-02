@@ -1,23 +1,35 @@
-#include "FarmFarmAbility.h"
+#include "FarmActionAbility.h"
 #include "AbilitySystemComponent.h"
 #include "EngineUtils.h"
 #include "FarmCharacter.h"
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
-#include "FarmPlot.h"
 
-UFarmFarmAbility::UFarmFarmAbility()
+FGameplayTag FarmFarmEventTag(EFarmPlotAction Action)
 {
+	switch (Action)
+	{
+	case EFarmPlotAction::Hoe: return TAG_Event_FarmHoe.GetTag();
+	case EFarmPlotAction::Plant: return TAG_Event_FarmPlant.GetTag();
+	case EFarmPlotAction::Water: return TAG_Event_FarmWater.GetTag();
+	case EFarmPlotAction::Harvest: return TAG_Event_FarmHarvest.GetTag();
+	default: return FGameplayTag();
+	}
+}
+
+void UFarmActionAbility::Configure(EFarmPlotAction InAction, FGameplayTag TriggerTag, FGameplayTag AbilityTag)
+{
+	Action = InAction;
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
 
 	FGameplayTagContainer AssetTags = GetAssetTags();
-	AssetTags.AddTag(TAG_Ability_Farm.GetTag());
+	AssetTags.AddTag(AbilityTag);
 	SetAssetTags(AssetTags);
 	ActivationBlockedTags.AddTag(TAG_Status_Dead.GetTag());
 
 	FAbilityTriggerData Trigger;
-	Trigger.TriggerTag = TAG_Event_Interact.GetTag();
+	Trigger.TriggerTag = TriggerTag;
 	Trigger.TriggerSource = EGameplayAbilityTriggerSource::GameplayEvent;
 	AbilityTriggers.Add(Trigger);
 
@@ -25,11 +37,11 @@ UFarmFarmAbility::UFarmFarmAbility()
 	CooldownGameplayEffectClass = UFarmFarmCooldownEffect::StaticClass();
 }
 
-AFarmPlot* UFarmFarmAbility::ResolvePlot(AFarmCharacter* Farmer, const FGameplayEventData* EventData)
+AFarmPlot* UFarmActionAbility::ResolvePlot(AFarmCharacter* Farmer, const FGameplayEventData* EventData)
 {
 	if (EventData)
 	{
-		if (AFarmPlot* Target = Cast<AFarmPlot>(const_cast<AActor*>(EventData->Target.Get()))) return Target;
+		if (AFarmPlot* Target = const_cast<AFarmPlot*>(Cast<AFarmPlot>(EventData->Target.Get()))) return Target;
 		if (AFarmPlot* Optional = const_cast<AFarmPlot*>(Cast<AFarmPlot>(EventData->OptionalObject))) return Optional;
 	}
 	if (!Farmer || !Farmer->GetWorld()) return nullptr;
@@ -46,7 +58,7 @@ AFarmPlot* UFarmFarmAbility::ResolvePlot(AFarmCharacter* Farmer, const FGameplay
 	return Best;
 }
 
-void UFarmFarmAbility::ActivateAbility(
+void UFarmActionAbility::ActivateAbility(
 	const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo,
@@ -56,14 +68,35 @@ void UFarmFarmAbility::ActivateAbility(
 
 	AFarmCharacter* Farmer = ActorInfo ? Cast<AFarmCharacter>(ActorInfo->AvatarActor.Get()) : nullptr;
 	AFarmPlot* Plot = ResolvePlot(Farmer, TriggerEventData);
-	if (!Farmer || !Plot || !CommitAbility(Handle, ActorInfo, ActivationInfo))
+	if (!Farmer || !Plot || Action == EFarmPlotAction::None || Plot->GetAvailableAction() != Action ||
+		!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 		return;
 	}
 
-	Plot->Interact(Farmer);
-	UE_LOG(LogTemp, Log, TEXT("FarmGame: farm ability acted on plot (stamina %.0f)"), Farmer->GetStamina());
+	Plot->PerformAction(Action, Farmer);
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: farm action %d performed (stamina %.0f)"), static_cast<int32>(Action), Farmer->GetStamina());
 
 	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+}
+
+UFarmHoeAbility::UFarmHoeAbility()
+{
+	Configure(EFarmPlotAction::Hoe, TAG_Event_FarmHoe.GetTag(), TAG_Ability_FarmHoe.GetTag());
+}
+
+UFarmPlantAbility::UFarmPlantAbility()
+{
+	Configure(EFarmPlotAction::Plant, TAG_Event_FarmPlant.GetTag(), TAG_Ability_FarmPlant.GetTag());
+}
+
+UFarmWaterAbility::UFarmWaterAbility()
+{
+	Configure(EFarmPlotAction::Water, TAG_Event_FarmWater.GetTag(), TAG_Ability_FarmWater.GetTag());
+}
+
+UFarmHarvestAbility::UFarmHarvestAbility()
+{
+	Configure(EFarmPlotAction::Harvest, TAG_Event_FarmHarvest.GetTag(), TAG_Ability_FarmHarvest.GetTag());
 }

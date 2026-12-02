@@ -5,6 +5,15 @@
 #include "FarmTypes.h"
 #include "FarmPlot.generated.h"
 
+enum class EFarmPlotAction : uint8
+{
+	None,
+	Hoe,
+	Plant,
+	Water,
+	Harvest
+};
+
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class AFarmCharacter;
@@ -32,6 +41,16 @@ public:
 
 	/** E-key interaction; context depends on the current state. */
 	void Interact(AFarmCharacter* Character);
+
+	/** Action the plot is ready for right now (drives which farm ability fires). */
+	EFarmPlotAction GetAvailableAction() const;
+	/** Runs one specific action; no-op when the plot is not ready for it. */
+	void PerformAction(EFarmPlotAction Action, AFarmCharacter* Character);
+
+	void Hoe(AFarmCharacter* Character);
+	void Plant(AFarmCharacter* Character);
+	void Water(AFarmCharacter* Character);
+	void Harvest(AFarmCharacter* Character);
 
 	/** HUD text for the current state. */
 	FString GetPrompt(const AFarmPlayerController* PC) const;

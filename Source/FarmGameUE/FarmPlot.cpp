@@ -180,98 +180,117 @@ FString AFarmPlot::GetPrompt(const AFarmPlayerController* PC) const
 	}
 }
 
-void AFarmPlot::Interact(AFarmCharacter* Character)
+EFarmPlotAction AFarmPlot::GetAvailableAction() const
 {
-	if (!Character)
-	{
-		return;
-	}
-	UFarmInventoryComponent* Inventory = Character->GetInventory();
-	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
-	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
-
 	switch (State)
 	{
 	case EFarmPlotState::Untilled:
-		State = EFarmPlotState::Tilled;
-		RefreshVisuals();
-		FarmAudio::Play(this, TEXT("/Game/Art/Audio/hit_wood.hit_wood"));
-		UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d tilled"), Index);
-		break;
-
+		return EFarmPlotAction::Hoe;
 	case EFarmPlotState::Tilled:
-	{
-		if (!Inventory || !GM || !PC)
-		{
-			break;
-		}
-		const FName SelectedId = PC->GetSelectedCropId();
-		if (Inventory->RemoveItem(FarmItems::SeedId(SelectedId), 1))
-		{
-			CropId = SelectedId;
-			CropDef = GM->FindCrop(SelectedId);
-			Stage = 0;
-			bWatered = false;
-			LastGrowthDay = GM->GetDay();
-			State = EFarmPlotState::Planted;
-			RefreshVisuals();
-			FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"), 0.7f);
-			UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d planted %s"), Index, *CropId.ToString());
-		}
-		else
-		{
-			PC->ShowToast(FString::Printf(TEXT("No %s seeds left - press B to buy at the bin"), *PC->GetSelectedCropLabel()));
-		}
-		break;
-	}
-
+		return EFarmPlotAction::Plant;
 	case EFarmPlotState::Planted:
-		if (!bWatered)
-		{
-			bWatered = true;
-			RefreshVisuals();
-			FarmAudio::Play(this, TEXT("/Game/Art/Audio/fast_woosh.fast_woosh"), 0.5f);
-			UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d watered"), Index);
-		}
-		break;
-
+		return bWatered ? EFarmPlotAction::None : EFarmPlotAction::Water;
 	case EFarmPlotState::Harvestable:
-	{
-		if (Inventory && !CropId.IsNone())
-		{
-			const int32 Yield = CropDef ? CropDef->YieldPerHarvest : 1;
-			Inventory->AddItem(CropId, Yield);
-			FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"));
-			if (GM) GM->NotifyProduced(CropId, Yield);
-			UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d harvested %s x%d"), Index, *CropId.ToString(), Yield);
-			if (PC)
-			{
-				PC->ShowToast(FString::Printf(TEXT("+%d %s"), Yield, CropDef ? *CropDef->DisplayName.ToString() : TEXT("crop")));
-			}
-		}
-		const int32 NextStage = CropDef ? FarmLogic::StageAfterHarvest(*CropDef) : -1;
-		if (NextStage >= 0 && CropDef)
-		{
-			// Regrowing crop (tomato): keep it planted at stage 1 and require water again.
-			Stage = NextStage;
-			bWatered = false;
-			LastGrowthDay = GM ? GM->GetDay() : 0;
-			State = EFarmPlotState::Planted;
-		}
-		else
-		{
-			State = EFarmPlotState::Tilled;
-			CropId = NAME_None;
-			CropDef = nullptr;
-			Stage = 0;
-			bWatered = false;
-		}
-		RefreshVisuals();
-		break;
-	}
+		return EFarmPlotAction::Harvest;
 	default:
-		break;
+		return EFarmPlotAction::None;
 	}
+}
+
+void AFarmPlot::Interact(AFarmCharacter* Character)
+{
+	PerformAction(GetAvailableAction(), Character);
+}
+
+void AFarmPlot::PerformAction(EFarmPlotAction Action, AFarmCharacter* Character)
+{
+	if (!Character || Action == EFarmPlotAction::None || Action != GetAvailableAction()) return;
+	switch (Action)
+	{
+	case EFarmPlotAction::Hoe: Hoe(Character); break;
+	case EFarmPlotAction::Plant: Plant(Character); break;
+	case EFarmPlotAction::Water: Water(Character); break;
+	case EFarmPlotAction::Harvest: Harvest(Character); break;
+	default: break;
+	}
+}
+
+void AFarmPlot::Hoe(AFarmCharacter* Character)
+{
+	State = EFarmPlotState::Tilled;
+	RefreshVisuals();
+	FarmAudio::Play(this, TEXT("/Game/Art/Audio/hit_wood.hit_wood"));
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d tilled"), Index);
+}
+
+void AFarmPlot::Plant(AFarmCharacter* Character)
+{
+	UFarmInventoryComponent* Inventory = Character->GetInventory();
+	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
+	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
+	if (!Inventory || !GM || !PC) return;
+
+	const FName SelectedId = PC->GetSelectedCropId();
+	if (Inventory->RemoveItem(FarmItems::SeedId(SelectedId), 1))
+	{
+		CropId = SelectedId;
+		CropDef = GM->FindCrop(SelectedId);
+		Stage = 0;
+		bWatered = false;
+		LastGrowthDay = GM->GetDay();
+		State = EFarmPlotState::Planted;
+		RefreshVisuals();
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"), 0.7f);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d planted %s"), Index, *CropId.ToString());
+	}
+	else
+	{
+		PC->ShowToast(FString::Printf(TEXT("No %s seeds left - press B to buy at the bin"), *PC->GetSelectedCropLabel()));
+	}
+}
+
+void AFarmPlot::Water(AFarmCharacter* Character)
+{
+	bWatered = true;
+	RefreshVisuals();
+	FarmAudio::Play(this, TEXT("/Game/Art/Audio/fast_woosh.fast_woosh"), 0.5f);
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d watered"), Index);
+}
+
+void AFarmPlot::Harvest(AFarmCharacter* Character)
+{
+	UFarmInventoryComponent* Inventory = Character->GetInventory();
+	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
+	AFarmPlayerController* PC = Character->GetController<AFarmPlayerController>();
+	if (Inventory && !CropId.IsNone())
+	{
+		const int32 Yield = CropDef ? CropDef->YieldPerHarvest : 1;
+		Inventory->AddItem(CropId, Yield);
+		FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"));
+		if (GM) GM->NotifyProduced(CropId, Yield);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: plot %d harvested %s x%d"), Index, *CropId.ToString(), Yield);
+		if (PC)
+		{
+			PC->ShowToast(FString::Printf(TEXT("+%d %s"), Yield, CropDef ? *CropDef->DisplayName.ToString() : TEXT("crop")));
+		}
+	}
+	const int32 NextStage = CropDef ? FarmLogic::StageAfterHarvest(*CropDef) : -1;
+	if (NextStage >= 0 && CropDef)
+	{
+		Stage = NextStage;
+		bWatered = false;
+		LastGrowthDay = GM ? GM->GetDay() : 0;
+		State = EFarmPlotState::Planted;
+	}
+	else
+	{
+		State = EFarmPlotState::Tilled;
+		CropId = NAME_None;
+		CropDef = nullptr;
+		Stage = 0;
+		bWatered = false;
+	}
+	RefreshVisuals();
 }
 
 FPlotSaveData AFarmPlot::CaptureState() const
