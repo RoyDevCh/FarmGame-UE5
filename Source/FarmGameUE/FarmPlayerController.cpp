@@ -18,6 +18,8 @@
 #include "FarmRideable.h"
 #include "FarmMeleeAbility.h"
 #include "FarmGatherAbility.h"
+#include "FarmFarmAbility.h"
+#include "FarmGameplayTags.h"
 #include "FarmResourceNode.h"
 #include "AbilitySystemComponent.h"
 #include "FarmLadder.h"
@@ -463,7 +465,18 @@ void AFarmPlayerController::Interact()
 
 	if (AFarmPlot* Plot = Cast<AFarmPlot>(Target))
 	{
-		Plot->Interact(Farmer);
+		if (UAbilitySystemComponent* AbilitySystem = Farmer ? Farmer->GetAbilitySystemComponent() : nullptr)
+		{
+			FGameplayEventData Payload;
+			Payload.EventTag = TAG_Event_Interact.GetTag();
+			Payload.Instigator = Farmer;
+			Payload.Target = Plot;
+			const int32 Activated = AbilitySystem->HandleGameplayEvent(TAG_Event_Interact.GetTag(), &Payload);
+			if (Activated <= 0)
+			{
+				ShowToast(TEXT("Too tired to work"));
+			}
+		}
 	}
 	else if (AFarmBin* Bin = Cast<AFarmBin>(Target))
 	{
@@ -633,36 +646,21 @@ void AFarmPlayerController::PlaceBuilding()
 
 void AFarmPlayerController::ToggleInventory()
 {
-	bInventoryOpen = !bInventoryOpen;
-	if (bInventoryOpen)
+	if (FlowState == EFarmFlowState::Inventory)
 	{
-		bCraftMenuOpen = false;
+		SetFlowState(EFarmFlowState::Playing);
+		return;
 	}
-
-	if (InventoryWidget.IsValid())
-	{
-		if (bInventoryOpen)
-		{
-			InventoryWidget->Refresh();
-			InventoryWidget->SetVisibility(EVisibility::Visible);
-			bShowMouseCursor = true;
-			SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-		}
-		else
-		{
-			InventoryWidget->SetVisibility(EVisibility::Collapsed);
-			bShowMouseCursor = false;
-			SetInputMode(FInputModeGameOnly());
-		}
-	}
+	bCraftMenuOpen = false;
+	SetFlowState(EFarmFlowState::Inventory);
 }
 
 void AFarmPlayerController::ToggleCraftMenu()
 {
 	bCraftMenuOpen = !bCraftMenuOpen;
-	if (bCraftMenuOpen)
+	if (bCraftMenuOpen && FlowState == EFarmFlowState::Inventory)
 	{
-		bInventoryOpen = false;
+		SetFlowState(EFarmFlowState::Playing);
 	}
 }
 
@@ -685,35 +683,12 @@ void AFarmPlayerController::OpenShop()
 		GEngine->GameViewport->AddViewportWidgetContent(ShopWidget.ToSharedRef());
 	}
 	if (!ShopWidget.IsValid()) return;
-
-	ShopWidget->Refresh();
-	ShopWidget->SetVisibility(EVisibility::Visible);
-	bShopOpen = true;
-	bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
-	InputMode.SetWidgetToFocus(ShopWidget);
-	SetInputMode(InputMode);
-	if (FSlateApplication::IsInitialized())
-	{
-		FSlateApplication::Get().SetKeyboardFocus(ShopWidget, EFocusCause::SetDirectly);
-	}
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(true);
-	}
+	SetFlowState(EFarmFlowState::Shop);
 }
 
 void AFarmPlayerController::CloseShop()
 {
-	if (!ShopWidget.IsValid()) return;
-	ShopWidget->SetVisibility(EVisibility::Collapsed);
-	bShopOpen = false;
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(false);
-	}
+	SetFlowState(EFarmFlowState::Playing);
 }
 
 void AFarmPlayerController::BuyFromShop(FName ItemId, int32 Price)
@@ -743,40 +718,14 @@ void AFarmPlayerController::OpenSettings()
 		SAssignNew(SettingsWidget, SFarmSettingsWidget).PlayerController(this);
 		GEngine->GameViewport->AddViewportWidgetContent(SettingsWidget.ToSharedRef());
 	}
-	bSettingsFromMenu = MenuWidget.IsValid() && MenuWidget->GetVisibility() == EVisibility::Visible;
 	if (!SettingsWidget.IsValid()) return;
-	SettingsWidget->Refresh();
-	SettingsWidget->SetVisibility(EVisibility::Visible);
-	bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
-	InputMode.SetWidgetToFocus(SettingsWidget);
-	SetInputMode(InputMode);
-	if (FSlateApplication::IsInitialized())
-	{
-		FSlateApplication::Get().SetKeyboardFocus(SettingsWidget, EFocusCause::SetDirectly);
-	}
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(true);
-	}
+	FlowReturnState = FlowState;
+	SetFlowState(EFarmFlowState::Settings);
 }
 
 void AFarmPlayerController::CloseSettings()
 {
-	if (!SettingsWidget.IsValid()) return;
-	SettingsWidget->SetVisibility(EVisibility::Collapsed);
-	if (bSettingsFromMenu)
-	{
-		bSettingsFromMenu = false;
-		ShowMenu(false);
-		return;
-	}
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(false);
-	}
+	SetFlowState(FlowReturnState == EFarmFlowState::Settings ? EFarmFlowState::Playing : FlowReturnState);
 }
 
 void AFarmPlayerController::ToggleFullscreen()
@@ -874,32 +823,12 @@ void AFarmPlayerController::OpenEquipPanel()
 		SAssignNew(EquipWidget, SFarmEquipWidget).PlayerController(this).Inventory(Farmer->GetInventory());
 		GEngine->GameViewport->AddViewportWidgetContent(EquipWidget.ToSharedRef());
 	}
-	EquipWidget->Refresh();
-	EquipWidget->SetVisibility(EVisibility::Visible);
-	bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
-	InputMode.SetWidgetToFocus(EquipWidget);
-	SetInputMode(InputMode);
-	if (FSlateApplication::IsInitialized())
-	{
-		FSlateApplication::Get().SetKeyboardFocus(EquipWidget, EFocusCause::SetDirectly);
-	}
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(true);
-	}
+	SetFlowState(EFarmFlowState::Equip);
 }
 
 void AFarmPlayerController::CloseEquipPanel()
 {
-	if (!EquipWidget.IsValid()) return;
-	EquipWidget->SetVisibility(EVisibility::Collapsed);
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(false);
-	}
+	SetFlowState(EFarmFlowState::Playing);
 }
 
 void AFarmPlayerController::OpenStorage(AFarmBuilding* Chest)
@@ -913,34 +842,12 @@ void AFarmPlayerController::OpenStorage(AFarmBuilding* Chest)
 	}
 	if (!StorageWidget.IsValid()) return;
 	StorageWidget->SetChest(Chest);
-	StorageWidget->Refresh();
-	StorageWidget->SetVisibility(EVisibility::Visible);
-	bStorageOpen = true;
-	bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
-	InputMode.SetWidgetToFocus(StorageWidget);
-	SetInputMode(InputMode);
-	if (FSlateApplication::IsInitialized())
-	{
-		FSlateApplication::Get().SetKeyboardFocus(StorageWidget, EFocusCause::SetDirectly);
-	}
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(true);
-	}
+	SetFlowState(EFarmFlowState::Storage);
 }
 
 void AFarmPlayerController::CloseStorage()
 {
-	if (!StorageWidget.IsValid()) return;
-	StorageWidget->SetVisibility(EVisibility::Collapsed);
-	bStorageOpen = false;
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(false);
-	}
+	SetFlowState(EFarmFlowState::Playing);
 }
 
 void AFarmPlayerController::StorageDepositAll()
@@ -1025,47 +932,120 @@ void AFarmPlayerController::EatFood()
 	ShowToast(TEXT("No food in the bag"));
 }
 
+bool AFarmPlayerController::IsShopOpen() const
+{
+	return FlowState == EFarmFlowState::Shop;
+}
+
+void AFarmPlayerController::SetFlowState(EFarmFlowState NewState)
+{
+	FlowState = NewState;
+
+	auto Collapse = [](auto& Widget)
+	{
+		if (Widget.IsValid()) Widget->SetVisibility(EVisibility::Collapsed);
+	};
+	Collapse(MenuWidget);
+	Collapse(InventoryWidget);
+	Collapse(ShopWidget);
+	Collapse(StorageWidget);
+	Collapse(EquipWidget);
+	Collapse(SettingsWidget);
+
+	TSharedPtr<SWidget> Focus;
+	switch (NewState)
+	{
+	case EFarmFlowState::StartMenu:
+	case EFarmFlowState::Paused:
+		Focus = MenuWidget;
+		if (MenuWidget.IsValid())
+		{
+			MenuWidget->SetStartMode(NewState == EFarmFlowState::StartMenu);
+			MenuWidget->RefreshLabels();
+			MenuWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	case EFarmFlowState::Shop:
+		Focus = ShopWidget;
+		if (ShopWidget.IsValid())
+		{
+			ShopWidget->Refresh();
+			ShopWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	case EFarmFlowState::Storage:
+		Focus = StorageWidget;
+		if (StorageWidget.IsValid())
+		{
+			StorageWidget->Refresh();
+			StorageWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	case EFarmFlowState::Equip:
+		Focus = EquipWidget;
+		if (EquipWidget.IsValid())
+		{
+			EquipWidget->Refresh();
+			EquipWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	case EFarmFlowState::Inventory:
+		Focus = InventoryWidget;
+		if (InventoryWidget.IsValid())
+		{
+			InventoryWidget->Refresh();
+			InventoryWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	case EFarmFlowState::Settings:
+		Focus = SettingsWidget;
+		if (SettingsWidget.IsValid())
+		{
+			SettingsWidget->Refresh();
+			SettingsWidget->SetVisibility(EVisibility::Visible);
+		}
+		break;
+	default:
+		break;
+	}
+
+	const bool bPlaying = NewState == EFarmFlowState::Playing;
+	bShowMouseCursor = !bPlaying;
+	if (bPlaying)
+	{
+		SetInputMode(FInputModeGameOnly());
+	}
+	else
+	{
+		FInputModeUIOnly InputMode;
+		if (Focus.IsValid()) InputMode.SetWidgetToFocus(Focus);
+		SetInputMode(InputMode);
+		if (FSlateApplication::IsInitialized() && Focus.IsValid())
+		{
+			FSlateApplication::Get().SetKeyboardFocus(Focus, EFocusCause::SetDirectly);
+		}
+	}
+
+	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
+	{
+		GM->SetGamePaused(!bPlaying);
+	}
+}
+
 void AFarmPlayerController::ShowMenu(bool bStartMode)
 {
 	if (!MenuWidget.IsValid()) return;
-	bMenuStartMode = bStartMode;
-	MenuWidget->SetStartMode(bStartMode);
-	MenuWidget->RefreshLabels();
-	MenuWidget->SetVisibility(EVisibility::Visible);
-	bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
-	InputMode.SetWidgetToFocus(MenuWidget);
-	SetInputMode(InputMode);
-	if (FSlateApplication::IsInitialized())
-	{
-		FSlateApplication::Get().SetKeyboardFocus(MenuWidget, EFocusCause::SetDirectly);
-	}
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(true);
-	}
+	SetFlowState(bStartMode ? EFarmFlowState::StartMenu : EFarmFlowState::Paused);
 }
 
 void AFarmPlayerController::OnAutostart()
 {
-	if (MenuWidget.IsValid())
-	{
-		MenuWidget->SetVisibility(EVisibility::Collapsed);
-	}
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
+	SetFlowState(EFarmFlowState::Playing);
 }
 
 void AFarmPlayerController::HideMenu()
 {
-	if (!MenuWidget.IsValid()) return;
-	MenuWidget->SetVisibility(EVisibility::Collapsed);
-	bShowMouseCursor = false;
-	SetInputMode(FInputModeGameOnly());
-	if (AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
-	{
-		GM->SetGamePaused(false);
-	}
+	SetFlowState(EFarmFlowState::Playing);
 }
 
 int32 AFarmPlayerController::GetMenuSlot() const
@@ -1088,7 +1068,7 @@ void AFarmPlayerController::HandleMenuPrimary()
 		return;
 	}
 
-	if (!bMenuStartMode)
+	if (FlowState != EFarmFlowState::StartMenu)
 	{
 		HideMenu();
 		return;
@@ -1130,6 +1110,25 @@ void AFarmPlayerController::DebugAttack()
 void AFarmPlayerController::FarmKillAnimal()
 {
 	DebugKillAnimal();
+}
+
+void AFarmPlayerController::DebugFarm()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
+	if (!Farmer || !GM || GM->Plots.Num() == 0) return;
+	AFarmPlot* Plot = GM->Plots[0];
+	if (!Plot) return;
+	Farmer->SetActorLocation(Plot->GetActorLocation() + FVector(150.f, 0.f, 0.f));
+	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
+	{
+		FGameplayEventData Payload;
+		Payload.EventTag = TAG_Event_Interact.GetTag();
+		Payload.Instigator = Farmer;
+		Payload.Target = Plot;
+		const int32 Activated = AbilitySystem->HandleGameplayEvent(TAG_Event_Interact.GetTag(), &Payload);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: debug farm activated %d"), Activated);
+	}
 }
 
 void AFarmPlayerController::DebugKillAnimal()
@@ -1210,7 +1209,7 @@ void AFarmPlayerController::HandleMenuCycleSlot()
 
 void AFarmPlayerController::HandleMenuEscape()
 {
-	if (!bMenuStartMode)
+	if (FlowState == EFarmFlowState::Paused)
 	{
 		HideMenu();
 	}
@@ -1223,31 +1222,32 @@ void AFarmPlayerController::HandleMenuQuit()
 
 void AFarmPlayerController::CancelMode()
 {
-	if (bStorageOpen)
+	switch (FlowState)
 	{
+	case EFarmFlowState::Storage:
 		CloseStorage();
 		return;
-	}
-	if (bShopOpen)
-	{
+	case EFarmFlowState::Shop:
 		CloseShop();
 		return;
-	}
-	if (MenuWidget.IsValid() && MenuWidget->GetVisibility() == EVisibility::Visible)
-	{
-		HandleMenuEscape();
+	case EFarmFlowState::Equip:
+		CloseEquipPanel();
 		return;
-	}
-	if (!bInventoryOpen && !bCraftMenuOpen && BuildModeIndex < 0)
-	{
-		ShowMenu(false);
+	case EFarmFlowState::Inventory:
+		SetFlowState(EFarmFlowState::Playing);
 		return;
-	}
-	if (bInventoryOpen)
-	{
-		ToggleInventory();
+	case EFarmFlowState::Settings:
+		CloseSettings();
 		return;
+	case EFarmFlowState::Paused:
+		HideMenu();
+		return;
+	case EFarmFlowState::StartMenu:
+		return;
+	default:
+		break;
 	}
+
 	if (bCraftMenuOpen)
 	{
 		bCraftMenuOpen = false;
@@ -1256,7 +1256,9 @@ void AFarmPlayerController::CancelMode()
 	if (IsBuildMode())
 	{
 		ExitBuildMode();
+		return;
 	}
+	ShowMenu(false);
 }
 
 bool AFarmPlayerController::IsNearMixingPot() const

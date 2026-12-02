@@ -116,6 +116,18 @@ UFarmGatherCostEffect::UFarmGatherCostEffect()
 	AddFixedModifier(this, UFarmAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, -4.0f);
 }
 
+UFarmFarmCostEffect::UFarmFarmCostEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::Instant;
+	AddFixedModifier(this, UFarmAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, -2.0f);
+}
+
+UFarmFarmCooldownEffect::UFarmFarmCooldownEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(0.2f));
+}
+
 UFarmMeleeCooldownEffect::UFarmMeleeCooldownEffect()
 {
 	DurationPolicy = EGameplayEffectDurationType::HasDuration;

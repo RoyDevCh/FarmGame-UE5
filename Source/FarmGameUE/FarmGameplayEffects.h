@@ -121,6 +121,24 @@ public:
 	UFarmGatherCostEffect();
 };
 
+/** Instant -2 stamina for a farm action (till/plant/water/harvest). */
+UCLASS()
+class FARMGAMEUE_API UFarmFarmCostEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+public:
+	UFarmFarmCostEffect();
+};
+
+/** 0.2s cooldown for farm actions. */
+UCLASS()
+class FARMGAMEUE_API UFarmFarmCooldownEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+public:
+	UFarmFarmCooldownEffect();
+};
+
 /** 0.45s cooldown for melee. */
 UCLASS()
 class FARMGAMEUE_API UFarmMeleeCooldownEffect : public UGameplayEffect

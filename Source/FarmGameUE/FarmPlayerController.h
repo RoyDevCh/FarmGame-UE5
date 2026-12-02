@@ -17,6 +17,18 @@ class UFarmUIModel;
 class UFarmUIModel;
 class AFarmBuilding;
 
+enum class EFarmFlowState : uint8
+{
+	StartMenu,
+	Playing,
+	Paused,
+	Shop,
+	Storage,
+	Equip,
+	Inventory,
+	Settings
+};
+
 UCLASS()
 class FARMGAMEUE_API AFarmPlayerController : public APlayerController
 {
@@ -57,7 +69,7 @@ public:
 	/** Activates the GAS gathering ability against the nearest node. */
 	void TryGatherNode(class AFarmResourceNode* Node);
 	void SharpenTool();
-	bool IsInventoryOpen() const { return bInventoryOpen; }
+	bool IsInventoryOpen() const { return FlowState == EFarmFlowState::Inventory; }
 	bool IsSlateInventoryActive() const { return InventoryWidget.IsValid(); }
 
 	struct FShopEntry
@@ -85,7 +97,10 @@ public:
 	void CycleVolume();
 	int32 GetMasterVolumePercent() const { return FMath::RoundToInt(MasterVolume * 100.f); }
 	float GetMasterVolume() const { return MasterVolume; }
-	bool IsShopOpen() const { return bShopOpen; }
+	bool IsShopOpen() const;
+	/** Single source of truth for panels, pause, input mode and cursor. */
+	void SetFlowState(EFarmFlowState NewState);
+	EFarmFlowState GetFlowState() const { return FlowState; }
 
 	// Start / pause menu
 	void HandleMenuPrimary();
@@ -100,6 +115,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugGather();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugKillAnimal();
 	UFUNCTION(Exec) void FarmKillAnimal();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugFarm();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;
@@ -133,7 +149,6 @@ protected:
 
 	int32 BuildModeIndex = -1;
 	bool bCraftMenuOpen = false;
-	bool bInventoryOpen = false;
 	TSharedPtr<SFarmInventoryWidget> InventoryWidget;
 	TSharedPtr<SFarmMenuWidget> MenuWidget;
 	TSharedPtr<SFarmShopWidget> ShopWidget;
@@ -142,11 +157,11 @@ protected:
 	TSharedPtr<SFarmEquipWidget> EquipWidget;
 	UPROPERTY() UFarmUIModel* UIModel = nullptr;
 	TWeakObjectPtr<AFarmBuilding> OpenChest;
-	bool bStorageOpen = false;
+	EFarmFlowState FlowState = EFarmFlowState::StartMenu;
+	EFarmFlowState FlowReturnState = EFarmFlowState::Playing;
 	bool bSettingsFromMenu = false;
 	float MasterVolume = 1.f;
-	bool bShopOpen = false;
-	bool bMenuStartMode = true;
+
 	float AttackCooldown = 0.f;
 	UPROPERTY() AFarmBuilding* Ghost = nullptr;
 
