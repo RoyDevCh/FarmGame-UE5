@@ -12,6 +12,15 @@
 
 > **状态：按原版移植进行中。** 逐系统对照（✅/🟡/❌）见 [Docs/PARITY.md](Docs/PARITY.md)；已完成系统与剩余缺口以该表为准。
 
+## 架构速览（GAS + UI）
+
+- **GAS 层**：玩家与动物各有一个 ASC；`UFarmAttributeSet` 管 HP/体力/饥饿/攻击/防御/工具等级/XP/Level/移速；
+  能力有 `GA_Melee`、`GA_Gather`、`GA_Farm`、`GA_Death`；伤害、治疗、消耗、冷却、状态（中毒/加速/磨刀）全部走 GameplayEffect；
+  受击/采集/死亡通过 `IGameplayCueInterface` 播放音效与 Niagara。
+- **UI 层**：`UFarmUIModel` 订阅 ASC 属性、状态标签、背包与任务事件，Slate 面板订阅 ViewModel 刷新；
+  `EFarmFlowState`（StartMenu/Playing/Paused/Shop/Storage/Equip/Inventory/Settings）统一管理面板可见性、暂停、输入模式与鼠标指针。
+- **存档**：HP/体力/饥饿/工具等级/装备与世界状态写入 `UFarmSaveGame`，3 个槽位。
+
 ![Gameplay](Docs/screenshots/01_start.png)
 
 <sub>截图摄于 v3：导入的原版美术 + Canvas HUD；右上角时间与天气、左下角 HP。</sub>
