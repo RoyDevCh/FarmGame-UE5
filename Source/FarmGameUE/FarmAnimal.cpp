@@ -84,12 +84,12 @@ void AFarmAnimal::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGamepla
 	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
-		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false, FLinearColor(1.f, 0.15f, 0.1f));
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
-		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.8f, true);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.8f, true, FLinearColor(1.f, 0.45f, 0.1f));
 	}
 }
 

@@ -506,21 +506,22 @@ void AFarmCharacter::HandleGameplayCue(UObject* Self, FGameplayTag CueTag, EGame
 	if (CueTag.MatchesTag(TAG_Cue_Hit.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.7f);
-		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.35f, false, FLinearColor(1.f, 0.15f, 0.1f));
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Gather.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/hit_wood.hit_wood"), 0.6f);
-		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.3f, false);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.3f, false, FLinearColor(1.f, 0.85f, 0.3f));
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Heal.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/pop.pop"), 0.5f);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 0.3f, false, FLinearColor(0.3f, 1.f, 0.4f));
 	}
 	else if (CueTag.MatchesTag(TAG_Cue_Death.GetTag()))
 	{
 		FarmAudio::Play(this, TEXT("/Game/Art/Audio/flesh_hit.flesh_hit"), 0.9f);
-		FarmCueFX::SpawnBurst(this, GetActorLocation(), 1.0f, true);
+		FarmCueFX::SpawnBurst(this, GetActorLocation(), 1.0f, true, FLinearColor(1.f, 0.45f, 0.1f));
 	}
 }
 
