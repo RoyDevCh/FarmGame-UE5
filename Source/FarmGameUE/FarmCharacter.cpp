@@ -428,7 +428,7 @@ void AFarmCharacter::CaptureActiveEffects(TArray<FFarmSavedEffect>& Out) const
 		if (Remaining <= 0.f) continue;
 
 		FFarmSavedEffect Saved;
-		Saved.ClassPath = Active->Spec.Def->GetPathName();
+		Saved.ClassPath = Active->Spec.Def->GetClass()->GetPathName();
 		Saved.Remaining = Remaining;
 		Out.Add(Saved);
 	}
@@ -441,9 +441,23 @@ void AFarmCharacter::RestoreActiveEffects(const TArray<FFarmSavedEffect>& In)
 	{
 		if (Saved.Remaining <= 0.f || Saved.ClassPath.IsEmpty()) continue;
 		UClass* EffectClass = LoadObject<UClass>(nullptr, *Saved.ClassPath);
-		if (!EffectClass || !EffectClass->IsChildOf(UGameplayEffect::StaticClass())) continue;
+		if (!EffectClass || !EffectClass->IsChildOf(UGameplayEffect::StaticClass()))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("FarmGame: could not restore effect class %s"), *Saved.ClassPath);
+			continue;
+		}
 		const UGameplayEffect* Def = EffectClass->GetDefaultObject<UGameplayEffect>();
 		if (!Def) continue;
+
+		// Drop a still-active copy so load is idempotent.
+		for (const FActiveGameplayEffectHandle& Handle : AbilitySystem->GetActiveEffects(FGameplayEffectQuery()))
+		{
+			const FActiveGameplayEffect* Active = AbilitySystem->GetActiveGameplayEffect(Handle);
+			if (Active && Active->Spec.Def && Active->Spec.Def->GetClass() == EffectClass)
+			{
+				AbilitySystem->RemoveActiveGameplayEffect(Handle);
+			}
+		}
 
 		FGameplayEffectSpec Spec(Def, AbilitySystem->MakeEffectContext(), 1.f);
 		Spec.SetDuration(Saved.Remaining, true);

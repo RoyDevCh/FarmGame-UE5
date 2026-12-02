@@ -143,7 +143,7 @@ void AFarmHUD::DrawHUD()
 			{
 				Ingredients += FString::Printf(TEXT("%s x%d  "), *FarmItems::LabelOf(Ingredient.ItemId), Ingredient.Count);
 			}
-			const bool bCanCraft = PC->CanCraftRecipe(i);
+			const bool bCanCraft = UIModel ? UIModel->CanCraftRecipe(i) : PC->CanCraftRecipe(i);
 			const bool bFurnaceOnly = Recipe.bNeedsFurnace;
 			const FString Line = FString::Printf(TEXT("[%d] %s   %s%s"), i + 1, Recipe.Label, *Ingredients,
 				bFurnaceOnly ? TEXT("(needs furnace)") : TEXT(""));

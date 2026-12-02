@@ -54,6 +54,7 @@ public:
 	const FString& GetQuestLine() const { return QuestLine; }
 	const FString& GetHUDToastText() const { return HUDToastText; }
 	float GetHUDToastAlpha() const;
+	bool CanCraftRecipe(int32 Index) const;
 
 private:
 	void HandleAttributeChanged(const FOnAttributeChangeData& Data);

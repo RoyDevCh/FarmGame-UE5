@@ -121,6 +121,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugInteract();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugAnimalAbilities();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugCaptureEffects();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugSaveLoadEffects();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;

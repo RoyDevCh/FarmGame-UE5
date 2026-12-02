@@ -138,6 +138,12 @@ void UFarmUIModel::SyncViewState()
 	}
 }
 
+bool UFarmUIModel::CanCraftRecipe(int32 Index) const
+{
+	AFarmPlayerController* Controller = PC.Get();
+	return Controller ? Controller->CanCraftRecipe(Index) : false;
+}
+
 float UFarmUIModel::GetHUDToastAlpha() const
 {
 	AFarmPlayerController* Controller = PC.Get();
