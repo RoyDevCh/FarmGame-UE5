@@ -59,9 +59,10 @@ void AFarmAnimal::BeginPlay()
 		AbilitySystem->InitAbilityActorInfo(this, this);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), static_cast<float>(PendingMaxHealth));
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(PendingMaxHealth));
+		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetAttackAttribute(), IsHostile() ? 8.0f : 0.0f);
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmDeathAbility::StaticClass(), 1, INDEX_NONE, this));
-	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalAttackAbility::StaticClass(), 1, INDEX_NONE, this));
-	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalProduceAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalAttackAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalProduceAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmAnimal::OnHealthAttributeChanged);
 	}
 }
