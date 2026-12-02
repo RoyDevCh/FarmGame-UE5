@@ -16,6 +16,7 @@ void UFarmUIModel::Init(AFarmPlayerController* InPC)
 	Character = Cast<AFarmCharacter>(InPC->GetPawn());
 	Inventory = Character.IsValid() ? Character->GetInventory() : nullptr;
 	GameMode = InPC->GetWorld() ? InPC->GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
+	SyncViewState();
 
 	if (Inventory.IsValid())
 	{
@@ -96,6 +97,7 @@ void UFarmUIModel::HandleInventoryChanged()
 
 void UFarmUIModel::HandleQuestsChanged()
 {
+	SyncViewState();
 	OnQuestsChanged.Broadcast();
 }
 
@@ -109,4 +111,39 @@ void UFarmUIModel::SetPrompt(const FString& InPrompt)
 	if (CachedPrompt == InPrompt) return;
 	CachedPrompt = InPrompt;
 	OnPromptChanged.Broadcast();
+}
+
+void UFarmUIModel::SyncViewState()
+{
+	AFarmPlayerController* Controller = PC.Get();
+	if (!Controller) return;
+
+	bBuildMode = Controller->IsBuildMode();
+	bCraftMenuOpen = Controller->IsCraftMenuOpen();
+	bInventoryOpen = Controller->IsInventoryOpen();
+	BuildLabel = Controller->GetBuildLabel();
+	SelectedCropLabel = Controller->GetSelectedCropLabel();
+	HUDToastText = Controller->GetToastText();
+	HUDToastEndTime = Controller->GetToastEndTime();
+
+	if (const AFarmGameMode* GM = GameMode.Get())
+	{
+		const TArray<FQuestState>& Quests = GM->GetQuests();
+		const int32 Index = GM->GetActiveQuestIndex();
+		QuestLine = TEXT("Objective: all complete");
+		if (Quests.IsValidIndex(Index))
+		{
+			QuestLine = FString::Printf(TEXT("Objective: %s  (%d/%d)   +%dg"), *Quests[Index].Title, Quests[Index].Progress, Quests[Index].Target, Quests[Index].Reward);
+		}
+	}
+}
+
+float UFarmUIModel::GetHUDToastAlpha() const
+{
+	AFarmPlayerController* Controller = PC.Get();
+	if (!Controller || HUDToastText.IsEmpty()) return 0.f;
+	UWorld* World = Controller->GetWorld();
+	if (!World) return 0.f;
+	const float Remaining = HUDToastEndTime - World->GetTimeSeconds();
+	return FMath::Clamp(Remaining / 1.2f, 0.f, 1.f);
 }

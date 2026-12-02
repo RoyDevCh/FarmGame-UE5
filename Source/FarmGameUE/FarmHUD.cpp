@@ -24,6 +24,7 @@ void AFarmHUD::DrawHUD()
 
 	AFarmPlayerController* PC = Cast<AFarmPlayerController>(PlayerOwner);
 	AFarmCharacter* Character = PC ? Cast<AFarmCharacter>(PC->GetPawn()) : nullptr;
+	UFarmUIModel* UIModel = PC ? PC->GetUIModel() : nullptr;
 	AFarmGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr;
 	if (!PC || !Character || !GM) return;
 	if (BoundCharacter.Get() != Character) BindToCharacter(Character);
@@ -79,7 +80,8 @@ void AFarmHUD::DrawHUD()
 	}
 
 	float Y = Margin + 48.f;
-	DrawText(FString::Printf(TEXT("Selected seed: %s  (Q to change)"), *PC->GetSelectedCropLabel()), FLinearColor(0.85f, 0.95f, 1.f), Margin, Y, Small, 1.15f);
+	const FString SeedLabel = UIModel ? UIModel->GetSelectedCropLabel() : PC->GetSelectedCropLabel();
+	DrawText(FString::Printf(TEXT("Selected seed: %s  (Q to change)"), *SeedLabel), FLinearColor(0.85f, 0.95f, 1.f), Margin, Y, Small, 1.15f);
 	Y += 26.f;
 
 	for (const FCropDef& Crop : GM->Crops)
@@ -109,24 +111,26 @@ void AFarmHUD::DrawHUD()
 	const FString Help = TEXT("WASD move | E interact | F attack | H eat | Q seed | B buy | C craft | G build | Tab bag | T sleep | Esc pause | Ctrl+S/L");
 	DrawText(Help, FLinearColor(0.55f, 0.6f, 0.65f), Margin, H - Margin - 22.f, Small, 1.0f);
 
-	if (PC->IsBuildMode())
+	const bool bBuildMode = UIModel ? UIModel->IsBuildMode() : PC->IsBuildMode();
+	if (bBuildMode)
 	{
-		const FString BuildLine = FString::Printf(TEXT("BUILD MODE: %s   (G cycle, E place, Esc cancel)"), *PC->GetBuildLabel());
+		const FString BuildLabel = UIModel ? UIModel->GetBuildLabel() : PC->GetBuildLabel();
+		const FString BuildLine = FString::Printf(TEXT("BUILD MODE: %s   (G cycle, E place, Esc cancel)"), *BuildLabel);
 		float BW = 0.f, BH = 0.f;
 		GetTextSize(BuildLine, BW, BH, Small, 1.15f);
 		DrawText(BuildLine, FLinearColor(0.6f, 1.f, 0.6f), (W - BW) * 0.5f, H - 210.f, Small, 1.15f);
 	}
 
-	UFarmUIModel* UIModel = PC->GetUIModel();
 	const FString Prompt = UIModel ? UIModel->GetPrompt() : PC->GetPromptText();
-	if (!Prompt.IsEmpty() && !PC->IsCraftMenuOpen())
+	const bool bCraftOpen = UIModel ? UIModel->IsCraftMenuOpen() : PC->IsCraftMenuOpen();
+	if (!Prompt.IsEmpty() && !bCraftOpen)
 	{
 		float TextW = 0.f, TextH = 0.f;
 		GetTextSize(Prompt, TextW, TextH, Small, 1.2f);
 		DrawText(Prompt, FLinearColor(1.f, 1.f, 1.f), (W - TextW) * 0.5f, H - 140.f, Small, 1.2f);
 	}
 
-	if (PC->IsCraftMenuOpen())
+	if (bCraftOpen)
 	{
 		DrawText(TEXT("CRAFTING  (C or Esc to close)"), FLinearColor(1.f, 0.9f, 0.5f), Margin, H - 420.f, Medium, 1.15f);
 		const TArray<FCraftRecipe>& Recipes = FarmRecipes::All();
@@ -148,7 +152,7 @@ void AFarmHUD::DrawHUD()
 		}
 	}
 
-	if (PC->IsInventoryOpen() && !PC->IsSlateInventoryActive())
+	if ((UIModel ? UIModel->IsInventoryOpen() : PC->IsInventoryOpen()) && !PC->IsSlateInventoryActive())
 	{
 		const float PX = W * 0.18f;
 		const float PY = H * 0.10f;
@@ -195,16 +199,9 @@ void AFarmHUD::DrawHUD()
 			FLinearColor(1.f, 0.92f, 0.7f), PX + 18.f, PY + PH - 34.f, Small, 1.1f);
 	}
 
-	if (const AFarmGameMode* QuestGM = PC->GetWorld() ? PC->GetWorld()->GetAuthGameMode<AFarmGameMode>() : nullptr)
+	if (UIModel)
 	{
-		const TArray<FQuestState>& Quests = QuestGM->GetQuests();
-		const int32 Index = QuestGM->GetActiveQuestIndex();
-		FString Line = TEXT("Objective: all complete");
-		if (Quests.IsValidIndex(Index))
-		{
-			Line = FString::Printf(TEXT("Objective: %s  (%d/%d)   +%dg"), *Quests[Index].Title, Quests[Index].Progress, Quests[Index].Target, Quests[Index].Reward);
-		}
-		DrawText(Line, FLinearColor(1.f, 0.85f, 0.45f), W * 0.02f, H * 0.34f, Small, 1.05f);
+		DrawText(UIModel->GetQuestLine(), FLinearColor(1.f, 0.85f, 0.45f), W * 0.02f, H * 0.34f, Small, 1.05f);
 	}
 
 	if (GM && Character)
@@ -223,10 +220,10 @@ void AFarmHUD::DrawHUD()
 			Character->GetActorLocation(), 3000.f, FVector2D(W - 220.f, 44.f), FVector2D(200.f, 200.f));
 	}
 
-	const float ToastAlpha = PC->GetToastAlpha();
+	const float ToastAlpha = UIModel ? UIModel->GetHUDToastAlpha() : PC->GetToastAlpha();
 	if (ToastAlpha > 0.f)
 	{
-		const FString& Toast = PC->GetToastText();
+		const FString Toast = UIModel ? UIModel->GetHUDToastText() : PC->GetToastText();
 		float TextW = 0.f, TextH = 0.f;
 		GetTextSize(Toast, TextW, TextH, Small, 1.25f);
 		DrawText(Toast, FLinearColor(1.f, 0.9f, 0.4f, ToastAlpha), (W - TextW) * 0.5f, 120.f, Small, 1.25f);

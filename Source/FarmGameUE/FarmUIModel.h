@@ -44,6 +44,17 @@ public:
 	const FString& GetPrompt() const { return CachedPrompt; }
 	void SetPrompt(const FString& InPrompt);
 
+	/** Pulls panel/build/quest/toast state from the controller into cached UI fields. */
+	void SyncViewState();
+	bool IsBuildMode() const { return bBuildMode; }
+	bool IsCraftMenuOpen() const { return bCraftMenuOpen; }
+	bool IsInventoryOpen() const { return bInventoryOpen; }
+	const FString& GetBuildLabel() const { return BuildLabel; }
+	const FString& GetSelectedCropLabel() const { return SelectedCropLabel; }
+	const FString& GetQuestLine() const { return QuestLine; }
+	const FString& GetHUDToastText() const { return HUDToastText; }
+	float GetHUDToastAlpha() const;
+
 private:
 	void HandleAttributeChanged(const FOnAttributeChangeData& Data);
 	void HandleInventoryChanged();
@@ -56,6 +67,14 @@ private:
 	TWeakObjectPtr<AFarmGameMode> GameMode;
 
 	FString CachedPrompt;
+	bool bBuildMode = false;
+	bool bCraftMenuOpen = false;
+	bool bInventoryOpen = false;
+	FString BuildLabel;
+	FString SelectedCropLabel;
+	FString QuestLine;
+	FString HUDToastText;
+	float HUDToastEndTime = 0.f;
 	TArray<FDelegateHandle> AttributeHandles;
 	FDelegateHandle DeadTagHandle;
 	FDelegateHandle PoisonTagHandle;

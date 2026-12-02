@@ -51,6 +51,7 @@ public:
 
 	void ShowToast(const FString& Text);
 	const FString& GetToastText() const { return ToastText; }
+	float GetToastEndTime() const { return ToastEndTime; }
 	float GetToastAlpha() const;
 
 	AActor* GetInteractTarget() const { return CurrentTarget.Get(); }

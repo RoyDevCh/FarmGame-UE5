@@ -443,6 +443,7 @@ void AFarmPlayerController::ShowToast(const FString& Text)
 {
 	ToastText = Text;
 	ToastEndTime = GetWorld() ? GetWorld()->GetTimeSeconds() + 3.5f : 0.f;
+	if (UIModel) UIModel->SyncViewState();
 }
 
 float AFarmPlayerController::GetToastAlpha() const
@@ -1001,6 +1002,7 @@ void AFarmPlayerController::SetFlowState(EFarmFlowState NewState)
 	{
 		GM->SetGamePaused(!bPlaying);
 	}
+	if (UIModel) UIModel->SyncViewState();
 }
 
 void AFarmPlayerController::ShowMenu(bool bStartMode)
