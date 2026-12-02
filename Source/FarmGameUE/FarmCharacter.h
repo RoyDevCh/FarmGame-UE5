@@ -5,6 +5,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectTypes.h"
 #include "GameplayCueInterface.h"
+#include "FarmTypes.h"
 #include "FarmCharacter.generated.h"
 
 class USpringArmComponent;
@@ -52,6 +53,9 @@ public:
 	void ApplySpeedBuff(float Duration);
 	/** Remaining seconds of an active effect class (0 when inactive). */
 	float GetStatusTimeRemaining(TSubclassOf<class UGameplayEffect> EffectClass) const;
+	/** Captures all timed effects so they can be re-applied after loading. */
+	void CaptureActiveEffects(TArray<FFarmSavedEffect>& Out) const;
+	void RestoreActiveEffects(const TArray<FFarmSavedEffect>& In);
 	void ClearPoisonTag();
 	void ClearSpeedTag();
 

@@ -133,3 +133,13 @@ namespace FarmLogic
 		return true;
 	}
 }
+
+/** One active HasDuration gameplay effect captured for saving. */
+USTRUCT()
+struct FFarmSavedEffect
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString ClassPath;
+	UPROPERTY() float Remaining = 0.f;
+};

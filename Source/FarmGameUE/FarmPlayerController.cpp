@@ -1085,6 +1085,21 @@ void AFarmPlayerController::FarmKillAnimal()
 	DebugKillAnimal();
 }
 
+void AFarmPlayerController::DebugCaptureEffects()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer) return;
+	Farmer->ApplyPoison(10.f);
+	Farmer->ApplySpeedBuff(8.f);
+	TArray<FFarmSavedEffect> Effects;
+	Farmer->CaptureActiveEffects(Effects);
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: captured %d active effects"), Effects.Num());
+	for (const FFarmSavedEffect& Effect : Effects)
+	{
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: captured effect %s %.1fs"), *Effect.ClassPath, Effect.Remaining);
+	}
+}
+
 void AFarmPlayerController::DebugAnimalAbilities()
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());

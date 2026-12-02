@@ -413,6 +413,45 @@ float AFarmCharacter::GetStatusTimeRemaining(TSubclassOf<UGameplayEffect> Effect
 	return 0.0f;
 }
 
+void AFarmCharacter::CaptureActiveEffects(TArray<FFarmSavedEffect>& Out) const
+{
+	if (!AbilitySystem || !GetWorld()) return;
+	const float Now = GetWorld()->GetTimeSeconds();
+	const FGameplayEffectQuery Query;
+	for (const FActiveGameplayEffectHandle& Handle : AbilitySystem->GetActiveEffects(Query))
+	{
+		const FActiveGameplayEffect* Active = AbilitySystem->GetActiveGameplayEffect(Handle);
+		if (!Active || !Active->Spec.Def) continue;
+		if (Active->Spec.Def->DurationPolicy != EGameplayEffectDurationType::HasDuration) continue;
+		if (Active->Spec.Def->GetName().Contains(TEXT("Cooldown"))) continue;
+		const float Remaining = Active->GetTimeRemaining(Now);
+		if (Remaining <= 0.f) continue;
+
+		FFarmSavedEffect Saved;
+		Saved.ClassPath = Active->Spec.Def->GetPathName();
+		Saved.Remaining = Remaining;
+		Out.Add(Saved);
+	}
+}
+
+void AFarmCharacter::RestoreActiveEffects(const TArray<FFarmSavedEffect>& In)
+{
+	if (!AbilitySystem) return;
+	for (const FFarmSavedEffect& Saved : In)
+	{
+		if (Saved.Remaining <= 0.f || Saved.ClassPath.IsEmpty()) continue;
+		UClass* EffectClass = LoadObject<UClass>(nullptr, *Saved.ClassPath);
+		if (!EffectClass || !EffectClass->IsChildOf(UGameplayEffect::StaticClass())) continue;
+		const UGameplayEffect* Def = EffectClass->GetDefaultObject<UGameplayEffect>();
+		if (!Def) continue;
+
+		FGameplayEffectSpec Spec(Def, AbilitySystem->MakeEffectContext(), 1.f);
+		Spec.SetDuration(Saved.Remaining, true);
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(Spec);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: restored effect %s (%.1fs)"), *EffectClass->GetName(), Saved.Remaining);
+	}
+}
+
 void AFarmCharacter::RestoreHunger(int32 Amount)
 {
 	if (!AbilitySystem || Amount <= 0) return;

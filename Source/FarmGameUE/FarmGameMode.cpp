@@ -724,8 +724,7 @@ void AFarmGameMode::SaveGame(AFarmCharacter* Character)
 	{
 		Save->PlayerEquippedTool = Inventory->EquippedTool;
 	}
-	Save->PlayerPoisonRemaining = Character->GetStatusTimeRemaining(UFarmPoisonEffect::StaticClass());
-	Save->PlayerHasteRemaining = Character->GetStatusTimeRemaining(UFarmSpeedEffect::StaticClass());
+	Character->CaptureActiveEffects(Save->ActiveEffects);
 	Save->Quests = Quests;
 	Save->ActiveQuestIndex = ActiveQuestIndex;
 	}
@@ -786,8 +785,7 @@ bool AFarmGameMode::LoadGame(AFarmCharacter* Character)
 		Inventory->SetEquippedTool(Save->PlayerEquippedTool);
 	}
 	Character->SetToolTierBase(Save->PlayerToolTier);
-		if (Save->PlayerPoisonRemaining > 0.f) Character->ApplyPoison(Save->PlayerPoisonRemaining);
-		if (Save->PlayerHasteRemaining > 0.f) Character->ApplySpeedBuff(Save->PlayerHasteRemaining);
+		Character->RestoreActiveEffects(Save->ActiveEffects);
 	if (Save->Quests.Num() > 0)
 	{
 		Quests = Save->Quests;
