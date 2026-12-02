@@ -15,6 +15,7 @@
 #include "FarmMeleeAbility.h"
 #include "FarmGatherAbility.h"
 #include "FarmActionAbility.h"
+#include "FarmInteractAbility.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
 #include "GameplayEffectTypes.h"
@@ -85,6 +86,7 @@ void AFarmCharacter::BeginPlay()
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmPlantAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmWaterAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmHarvestAbility::StaticClass(), 1, INDEX_NONE, this));
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmInteractAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmDeathAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmCharacter::OnHealthAttributeChanged);
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), 100.0f);

@@ -486,57 +486,16 @@ void AFarmPlayerController::Interact()
 			}
 		}
 	}
-	else if (AFarmBin* Bin = Cast<AFarmBin>(Target))
+	else
 	{
-		Bin->Interact(Farmer);
-	}
-	else if (AFarmBuilding* Building = Cast<AFarmBuilding>(Target))
-	{
-		Building->Interact(Farmer);
-	}
-	else if (AFarmResourceNode* Node = Cast<AFarmResourceNode>(Target))
-	{
-		Node->Interact(Farmer);
-	}
-	else if (AFarmPortal* Portal = Cast<AFarmPortal>(Target))
-	{
-		Portal->Interact(Farmer);
-	}
-	else if (AFarmAnimal* Animal = Cast<AFarmAnimal>(Target))
-	{
-		Animal->Interact(Farmer);
-	}
-	else if (AFarmShop* Shop = Cast<AFarmShop>(Target))
-	{
-		Shop->Interact(Farmer);
-	}
-	else if (AFarmSceneDoor* Door = Cast<AFarmSceneDoor>(Target))
-	{
-		Door->Interact(Farmer);
-	}
-	else if (AFarmBed* Bed = Cast<AFarmBed>(Target))
-	{
-		Bed->Interact(Farmer);
-	}
-	else if (AFarmFishingSpot* Fishing = Cast<AFarmFishingSpot>(Target))
-	{
-		Fishing->Interact(Farmer);
-	}
-	else if (AFarmCampfire* Campfire = Cast<AFarmCampfire>(Target))
-	{
-		Campfire->Interact(Farmer);
-	}
-	else if (AFarmPet* Pet = Cast<AFarmPet>(Target))
-	{
-		Pet->Interact(Farmer);
-	}
-	else if (AFarmRideable* Mount = Cast<AFarmRideable>(Target))
-	{
-		if (Mount->IsRidden()) Mount->Dismount(); else Mount->TryMount(Farmer);
-	}
-	else if (AFarmLadder* Ladder = Cast<AFarmLadder>(Target))
-	{
-		Ladder->Interact(Farmer);
+		if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
+		{
+			FGameplayEventData Payload;
+			Payload.EventTag = TAG_Event_Interact.GetTag();
+			Payload.Instigator = Farmer;
+			Payload.Target = Target;
+			AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
+		}
 	}
 }
 
@@ -1122,6 +1081,32 @@ void AFarmPlayerController::DebugAttack()
 void AFarmPlayerController::FarmKillAnimal()
 {
 	DebugKillAnimal();
+}
+
+void AFarmPlayerController::DebugInteract()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !GetWorld()) return;
+	AActor* Best = nullptr;
+	float BestDist = TNumericLimits<float>::Max();
+	for (TActorIterator<AFarmAnimal> It(GetWorld()); It; ++It)
+	{
+		const float Dist = FVector::Dist2D(It->GetActorLocation(), Farmer->GetActorLocation());
+		if (Dist >= BestDist) continue;
+		Best = *It;
+		BestDist = Dist;
+	}
+	if (!Best) return;
+	Farmer->SetActorLocation(Best->GetActorLocation() + FVector(120.f, 0.f, 0.f));
+	if (UAbilitySystemComponent* AbilitySystem = Farmer->GetAbilitySystemComponent())
+	{
+		FGameplayEventData Payload;
+		Payload.EventTag = TAG_Event_Interact.GetTag();
+		Payload.Instigator = Farmer;
+		Payload.Target = Best;
+		const int32 Activated = AbilitySystem->HandleGameplayEvent(TAG_Event_Interact.GetTag(), &Payload);
+		UE_LOG(LogTemp, Log, TEXT("FarmGame: debug interact activated %d target %s"), Activated, *Best->GetName());
+	}
 }
 
 void AFarmPlayerController::DebugFarm()
