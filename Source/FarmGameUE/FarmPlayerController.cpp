@@ -1085,6 +1085,37 @@ void AFarmPlayerController::FarmKillAnimal()
 	DebugKillAnimal();
 }
 
+void AFarmPlayerController::DebugAnimalAbilities()
+{
+	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());
+	if (!Farmer || !GetWorld()) return;
+	AFarmGameMode* GM = GetWorld()->GetAuthGameMode<AFarmGameMode>();
+	if (!GM) return;
+
+	for (AFarmAnimal* Animal : GM->Animals)
+	{
+		if (!Animal) continue;
+		UAbilitySystemComponent* AbilitySystem = Animal->GetAbilitySystemComponent();
+		if (!AbilitySystem) continue;
+
+		FGameplayEventData Payload;
+		Payload.Instigator = Animal;
+		Payload.Target = Animal->IsHostile() ? static_cast<AActor*>(Farmer) : static_cast<AActor*>(Animal);
+		if (Animal->IsHostile())
+		{
+			Payload.EventTag = TAG_Event_AnimalAttack.GetTag();
+			const int32 Activated = AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
+			UE_LOG(LogTemp, Log, TEXT("FarmGame: debug animal attack activated %d"), Activated);
+		}
+		else
+		{
+			Payload.EventTag = TAG_Event_AnimalProduce.GetTag();
+			const int32 Activated = AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
+			UE_LOG(LogTemp, Log, TEXT("FarmGame: debug animal produce activated %d"), Activated);
+		}
+	}
+}
+
 void AFarmPlayerController::DebugInteract()
 {
 	AFarmCharacter* Farmer = Cast<AFarmCharacter>(GetPawn());

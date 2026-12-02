@@ -119,6 +119,7 @@ public:
 	UFUNCTION(Exec) void FarmKillAnimal();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugFarm();
 	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugInteract();
+	UFUNCTION(BlueprintCallable, Category = "Farm") void DebugAnimalAbilities();
 	void HandleMenuCycleSlot();
 	int32 GetMenuSlot() const;
 	bool HasSaveInSlot(int32 Slot) const;

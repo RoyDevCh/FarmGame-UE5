@@ -15,7 +15,7 @@
 ## 架构速览（GAS + UI）
 
 - **GAS 层**：玩家与动物各有一个 ASC；`UFarmAttributeSet` 管 HP/体力/饥饿/攻击/防御/工具等级/XP/Level/移速；
-  能力有 `GA_Melee`、`GA_Gather`、`GA_Interact`、`GA_Hoe`、`GA_Plant`、`GA_Water`、`GA_Harvest`、`GA_Death`；伤害、治疗、消耗、冷却、状态（中毒/加速/磨刀）全部走 GameplayEffect；
+  能力有 `GA_Melee`、`GA_Gather`、`GA_Interact`、`GA_Hoe`、`GA_Plant`、`GA_Water`、`GA_Harvest`、`GA_AnimalAttack`、`GA_AnimalProduce`、`GA_Death`；伤害、治疗、消耗、冷却、状态（中毒/加速/磨刀）全部走 GameplayEffect；
   受击/采集/死亡通过 `IGameplayCueInterface` 播放音效与 Niagara。
 - **UI 层**：`UFarmUIModel` 订阅 ASC 属性、状态标签、背包与任务事件，Slate 面板订阅 ViewModel 刷新；
   `EFarmFlowState`（StartMenu/Playing/Crafting/Paused/Shop/Storage/Equip/Inventory/Settings）统一管理面板可见性、暂停、输入模式与鼠标指针；交互提示也由 ViewModel 推送。

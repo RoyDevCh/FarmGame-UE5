@@ -3,6 +3,8 @@
 #include "FarmGameplayEffects.h"
 #include "FarmGameplayTags.h"
 #include "FarmDeathAbility.h"
+#include "FarmAnimalAbility.h"
+#include "FarmGameplayTags.h"
 #include "FarmCueFX.h"
 #include "AbilitySystemComponent.h"
 #include "FarmArt.h"
@@ -58,6 +60,8 @@ void AFarmAnimal::BeginPlay()
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetMaxHealthAttribute(), static_cast<float>(PendingMaxHealth));
 		AbilitySystem->SetNumericAttributeBase(UFarmAttributeSet::GetHealthAttribute(), static_cast<float>(PendingMaxHealth));
 		AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmDeathAbility::StaticClass(), 1, INDEX_NONE, this));
+	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalAttackAbility::StaticClass(), 1, INDEX_NONE, this));
+	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFarmAnimalProduceAbility::StaticClass(), 1, INDEX_NONE, this));
 		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UFarmAttributeSet::GetHealthAttribute()).AddUObject(this, &AFarmAnimal::OnHealthAttributeChanged);
 	}
 }
@@ -243,7 +247,18 @@ void AFarmAnimal::Tick(float DeltaSeconds)
 				AttackCooldown = 1.6f;
 				if (AFarmCharacter* Farmer = Cast<AFarmCharacter>(PlayerPawn))
 				{
-					Farmer->ApplyDamage(8, this);
+					if (AbilitySystem)
+					{
+						FGameplayEventData Payload;
+						Payload.EventTag = TAG_Event_AnimalAttack.GetTag();
+						Payload.Instigator = this;
+						Payload.Target = Farmer;
+						AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
+					}
+					else
+					{
+						Farmer->ApplyDamage(8, this);
+					}
 				}
 			}
 		}
@@ -331,12 +346,25 @@ void AFarmAnimal::RestoreState(bool bInFed, bool bInProduct, int32 InHealth)
 
 void AFarmAnimal::AdvanceDay()
 {
-	if (IsHostile()) return;
-	if (bFed)
+	if (IsHostile() || !bFed) return;
+	if (AbilitySystem)
 	{
-		bProductReady = true;
-		bFed = false;
+		FGameplayEventData Payload;
+		Payload.EventTag = TAG_Event_AnimalProduce.GetTag();
+		Payload.Target = this;
+		AbilitySystem->HandleGameplayEvent(Payload.EventTag, &Payload);
 	}
+	else
+	{
+		CompleteProduction();
+	}
+}
+
+void AFarmAnimal::CompleteProduction()
+{
+	bProductReady = true;
+	bFed = false;
+	UE_LOG(LogTemp, Log, TEXT("FarmGame: animal produced (ability)"));
 }
 
 void AFarmAnimal::AdvanceAnimation()

@@ -43,6 +43,10 @@ public:
 	void ApplyDamage(int32 Amount, AFarmCharacter* Attacker);
 	/** Death entry point used by the GAS death ability. */
 	void HandleDeath(AFarmCharacter* Killer = nullptr);
+	/** Called by the animal production ability when a day passes. */
+	void CompleteProduction();
+	/** True for livestock that can produce goods. */
+	bool CanProduce() const { return !IsHostile(); }
 	void OnHealthAttributeChanged(const FOnAttributeChangeData& Data);
 
 	EAnimalType GetType() const { return Type; }
