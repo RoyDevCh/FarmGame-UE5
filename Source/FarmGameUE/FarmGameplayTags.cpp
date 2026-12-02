@@ -19,8 +19,6 @@ UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Heal, "GameplayCue.Farm.Heal");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Gather, "GameplayCue.Farm.Gather");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Cue_Death, "GameplayCue.Farm.Death");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Event_Death, "Event.Death");
-UE_DEFINE_GAMEPLAY_TAG(TAG_Event_Interact, "Event.Interact");
-UE_DEFINE_GAMEPLAY_TAG(TAG_Ability_Farm, "Ability.Farm");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Event_FarmHoe, "Event.Farm.Hoe");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Event_FarmPlant, "Event.Farm.Plant");
 UE_DEFINE_GAMEPLAY_TAG(TAG_Event_FarmWater, "Event.Farm.Water");

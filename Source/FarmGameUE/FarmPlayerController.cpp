@@ -166,7 +166,6 @@ void AFarmPlayerController::SetupInputComponent()
 void AFarmPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
 	UpdateTarget();
 	UpdateGhost();
 	if (UIModel)

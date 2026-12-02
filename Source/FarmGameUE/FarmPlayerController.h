@@ -159,10 +159,8 @@ protected:
 	TWeakObjectPtr<AFarmBuilding> OpenChest;
 	EFarmFlowState FlowState = EFarmFlowState::StartMenu;
 	EFarmFlowState FlowReturnState = EFarmFlowState::Playing;
-	bool bSettingsFromMenu = false;
 	float MasterVolume = 1.f;
 
-	float AttackCooldown = 0.f;
 	UPROPERTY() AFarmBuilding* Ghost = nullptr;
 
 	void UpdateTarget();

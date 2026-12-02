@@ -19,7 +19,7 @@
   受击/采集/死亡通过 `IGameplayCueInterface` 播放音效与 Niagara。
 - **UI 层**：`UFarmUIModel` 订阅 ASC 属性、状态标签、背包与任务事件，Slate 面板订阅 ViewModel 刷新；
   `EFarmFlowState`（StartMenu/Playing/Crafting/Paused/Shop/Storage/Equip/Inventory/Settings）统一管理面板可见性、暂停、输入模式与鼠标指针；交互提示也由 ViewModel 推送。
-- **存档**：HP/体力/饥饿/工具等级/装备与世界状态写入 `UFarmSaveGame`，3 个槽位。
+- **存档**：HP/体力/饥饿/工具等级/装备/中毒与加速剩余时间及世界状态写入 `UFarmSaveGame`，3 个槽位。
 
 ![Gameplay](Docs/screenshots/01_start.png)
 

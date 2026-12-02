@@ -25,6 +25,8 @@ public:
 	UPROPERTY() float PlayerHunger = 100.f;
 	UPROPERTY() int32 PlayerToolTier = 0;
 	UPROPERTY() FName PlayerEquippedTool = NAME_None;
+	UPROPERTY() float PlayerPoisonRemaining = 0.f;
+	UPROPERTY() float PlayerHasteRemaining = 0.f;
 	UPROPERTY() TArray<FQuestState> Quests;
 	UPROPERTY() int32 ActiveQuestIndex = 0;
 };

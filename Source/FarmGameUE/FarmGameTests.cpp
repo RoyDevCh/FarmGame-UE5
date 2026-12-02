@@ -10,6 +10,9 @@
 #include "FarmQuests.h"
 #include "FarmPlayerController.h"
 #include "FarmSaveGame.h"
+#include "FarmPlot.h"
+#include "FarmActionAbility.h"
+#include "FarmGameplayTags.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -849,6 +852,32 @@ bool FFarmInventoryDelegateTest::RunTest(const FString& Parameters)
 	Inventory->SpendGold(1);
 	Inventory->AddGold(1);
 	TestTrue(TEXT("delegate fired for every mutation"), Changes >= 5);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFarmPlotActionMappingTest, "FarmGame.Plot.ActionMapping",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFarmPlotActionMappingTest::RunTest(const FString& Parameters)
+{
+	AFarmPlot* Plot = NewObject<AFarmPlot>();
+	TestNotNull(TEXT("plot"), Plot);
+	if (!Plot) return false;
+
+	Plot->State = EFarmPlotState::Untilled;
+	TestTrue(TEXT("untilled -> hoe"), Plot->GetAvailableAction() == EFarmPlotAction::Hoe);
+	Plot->State = EFarmPlotState::Tilled;
+	TestTrue(TEXT("tilled -> plant"), Plot->GetAvailableAction() == EFarmPlotAction::Plant);
+	Plot->State = EFarmPlotState::Planted;
+	Plot->bWatered = false;
+	TestTrue(TEXT("dry planted -> water"), Plot->GetAvailableAction() == EFarmPlotAction::Water);
+	Plot->bWatered = true;
+	TestTrue(TEXT("watered planted -> nothing"), Plot->GetAvailableAction() == EFarmPlotAction::None);
+	Plot->State = EFarmPlotState::Harvestable;
+	TestTrue(TEXT("harvestable -> harvest"), Plot->GetAvailableAction() == EFarmPlotAction::Harvest);
+	TestTrue(TEXT("hoe tag"), FarmFarmEventTag(EFarmPlotAction::Hoe) == TAG_Event_FarmHoe.GetTag());
+	TestTrue(TEXT("harvest tag"), FarmFarmEventTag(EFarmPlotAction::Harvest) == TAG_Event_FarmHarvest.GetTag());
+	TestFalse(TEXT("none tag"), FarmFarmEventTag(EFarmPlotAction::None).IsValid());
 	return true;
 }
 
